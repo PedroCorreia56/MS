@@ -14,4 +14,4 @@ netlogo.command('setup')  # Ensure the setup procedure runs correctly in NetLogo
 
 ```
 
-Pedro correr:  C:\Users\pedro\anaconda3\python.exe .\teste.py
+Para correr: python .\teste.py
