@@ -357,7 +357,7 @@ freq-north
 freq-north
 0
 100
-25.0
+10.0
 5
 1
 %
@@ -475,45 +475,67 @@ NIL
 0
 
 MONITOR
-745
-120
-920
-165
-South Traffic Light Input
+710
+170
+887
+215
+Traffic Input northbound
 [traffic-input] of one-of lights with [who = 0]
 17
 1
 11
 
 MONITOR
-935
+710
 120
-1100
+885
 165
-West Traffic Light Input
+Traffic Input eastbound
 [traffic-input] of one-of lights with [who = 1]
 17
 1
 11
 
 MONITOR
-745
-165
-920
-210
-South Traffic Light Output
+890
+170
+1055
+215
+Traffic Output northbound
 [traffic-output] of one-of lights with [who = 0]
 17
 1
 11
 
 MONITOR
-935
+890
+120
+1055
 165
-1100
-210
-West Traffic Light Output
+Traffic Output eastbound
 [traffic-input] of one-of lights with [who = 1]
+17
+1
+11
+
+MONITOR
+1060
+120
+1230
+165
+Traffic Density eastbound
+[traffic-input] of one-of lights with [who = 1] - [traffic-output] of one-of lights with [who = 1]
+17
+1
+11
+
+MONITOR
+1060
+170
+1230
+215
+Traffic Density northbound
+[traffic-input] of one-of lights with [who = 0] - [traffic-output] of one-of lights with [who = 0]
 17
 1
 11
