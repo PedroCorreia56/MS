@@ -1,13 +1,14 @@
 import pynetlogo
 import time
-# a linha abaixo comentada é para linux
-# import os 
+# a linha abaixo é para linux
+import os 
 
 # Initialize NetLogo connection with GUI
-netlogo = pynetlogo.NetLogoLink(gui=True)
+# decomentar esta linha para windows
+# netlogo = pynetlogo.NetLogoLink(gui=True)
 
-# a linha abaixo comentada é para linux
-# netlogo = pynetlogo.NetLogoLink(gui=True, netlogo_home='/home/mariana-solange/Downloads/NetLogo-6.4.0-64' )
+# a linha abaixo é para linux
+netlogo = pynetlogo.NetLogoLink(gui=True, netlogo_home='/home/mariana-solange/Downloads/NetLogo-6.4.0-64' )
 
 # Load the NetLogo model
 netlogo.load_model('Traffic_Intersection_teste.nlogo')

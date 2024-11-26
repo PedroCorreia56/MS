@@ -1,5 +1,7 @@
 globals [
   ticks-at-last-change  ; value of the tick counter the last time a light changed
+  average-waiting-time
+
 ]
 
 breed [ lights light ]
@@ -16,6 +18,9 @@ accidents-own [
 breed [ cars car ]
 cars-own [
   speed                 ; how many patches per tick the car moves
+  waiting-time          ; time waited in the current stop
+  total-waiting-time    ; total waiting time fot the car
+  wait-count        ; number of times the car waited
 ]
 
 ;;;;;;;;;;;;;;;;;;;;
@@ -71,6 +76,12 @@ to go
   if any? lights with [ color = yellow ] and elapsed? yellow-length [
     change-to-red
   ]
+
+  ; Update the average waiting time and display it
+  if ticks mod 10 = 0 [
+    update-average-waiting-time  ; Update the global variable for average waiting time
+  ]
+
   tick
 end
 
@@ -81,6 +92,8 @@ to make-new-car [ freq x y h ]
       set heading h
       set color one-of base-colors
       adjust-speed
+      set waiting-time 0
+
     ]
   if h = 0 [
     ask one-of lights with [ who = 0 ] [
@@ -97,6 +110,16 @@ end
 
 to move ; turtle procedure
   adjust-speed
+
+  if speed = 0 [
+    ; Increment waiting time since the car is stopped
+    set waiting-time waiting-time + 1
+    set total-waiting-time total-waiting-time + 1
+    if waiting-time = 1 [  ; If this is the first tick stopped, count it as a stop
+      set wait-count wait-count + 1
+    ]
+    show (word "Car stopped - Waiting Time: " waiting-time " Total Waiting Time: " total-waiting-time " Wait Count: " wait-count)
+  ]
   repeat speed [ ; move ahead the correct amount
     fd 1
     if not can-move? 1 [ die ] ; die when I reach the end of the world
@@ -198,6 +221,21 @@ to change-to-red
     set ticks-at-last-change ticks
   ]
 end
+
+
+to update-average-waiting-time
+  let total-time sum [total-waiting-time] of cars
+  let total-waits sum [wait-count] of cars
+
+show (word "total waits" total-waits)
+show (word "total time waiting" total-waits)
+
+  ifelse total-waits > 0
+  [set average-waiting-time total-time / total-waits]
+  [set average-waiting-time 0]
+
+end
+
 
 ; reports `true` if `time-length` ticks
 ; has elapsed since the last light change
@@ -536,6 +574,28 @@ MONITOR
 215
 Traffic Density northbound
 [traffic-input] of one-of lights with [who = 0] - [traffic-output] of one-of lights with [who = 0]
+17
+1
+11
+
+MONITOR
+1195
+65
+1322
+110
+NIL
+ticks-at-last-change
+17
+1
+11
+
+MONITOR
+1335
+165
+1477
+210
+NIL
+average-waiting-time
 17
 1
 11
