@@ -1,8 +1,11 @@
 import pynetlogo
 import time
+import os
+
+#os.environ['netlogo_home'] = '~/Downloads/NetLogo-6.4.0-64/netlogo'  # Replace with your NetLogo installation path
 
 # Initialize NetLogo connection with GUI
-netlogo = pynetlogo.NetLogoLink(gui=True)
+netlogo = pynetlogo.NetLogoLink(gui=True, netlogo_home='/home/mariana-solange/Downloads/NetLogo-6.4.0-64' )
 
 # Load the NetLogo model
 netlogo.load_model('Traffic_Intersection_teste.nlogo')

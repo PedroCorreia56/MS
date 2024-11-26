@@ -1,5 +1,8 @@
 globals [
-  ticks-at-last-change  ; value of the tick counter the last time a light changed
+  ticks-at-last-change           ;; value of the tick counter the last time a light changed
+  total-red-light-waiting-time   ;; Cumulative total waiting time at red lights
+  total-red-light-stops          ;; Total number of times cars stopped at a red light
+  average-red-light-waiting-time ;; Current average waiting time at red lights
 ]
 
 breed [ lights light ]   ; the traffic lights
@@ -15,6 +18,8 @@ accidents-own [
 breed [ cars car ]      ; the cars
 cars-own [
   speed                 ; how many patches per tick the car moves
+  stopped-time          ;; Time this car is stopped during the current stop
+  stopped-at-red-light  ;; Flag indicating the car is stopped at a red light
 ]
 
 ;;;;;;;;;;;;;;;;;;;;
@@ -26,6 +31,10 @@ to setup
   set-default-shape lights "square"
   set-default-shape accidents "fire"
   set-default-shape cars "car"
+  set total-red-light-waiting-time 0
+  set total-red-light-stops 0
+  set average-red-light-waiting-time 0
+
   ask patches [
     ifelse abs pxcor <= 1 or abs pycor <= 1
       [ set pcolor black ]     ; the roads are black
@@ -52,7 +61,7 @@ to go
 
   ; Update traffic data for each light
   ask lights [
-    set traffic-data count cars in-radius 3
+    set traffic-data count cars in-radius 20
   ]
 
   ; Advance the simulation
@@ -66,8 +75,11 @@ to make-new-car [ freq x y h ]
       set heading h
       set color one-of base-colors
       adjust-speed
+      set stopped-time 0
+      set stopped-at-red-light false
     ]
   ]
+  reset-ticks
 end
 
 to move ; turtle procedure
