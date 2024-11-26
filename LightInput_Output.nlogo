@@ -537,8 +537,8 @@ Traffic Input eastbound
 MONITOR
 890
 170
-1055
-215
+1056
+216
 Traffic Output northbound
 [traffic-output] of one-of lights with [who = 0]
 17
@@ -551,7 +551,7 @@ MONITOR
 1055
 165
 Traffic Output eastbound
-[traffic-input] of one-of lights with [who = 1]
+[traffic-output] of one-of lights with [who = 1]
 17
 1
 11
