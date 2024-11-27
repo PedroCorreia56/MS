@@ -335,7 +335,7 @@ green-length
 green-length
 1
 50
-12.0
+40.0
 1
 1
 NIL
@@ -350,7 +350,7 @@ speed-limit
 speed-limit
 1
 10
-5.0
+10.0
 1
 1
 NIL
@@ -365,7 +365,7 @@ max-accel
 max-accel
 1
 10
-2.0
+10.0
 1
 1
 NIL
@@ -395,7 +395,7 @@ freq-north
 freq-north
 0
 100
-10.0
+100.0
 5
 1
 %
@@ -410,7 +410,7 @@ freq-east
 freq-east
 0
 100
-100.0
+20.0
 5
 1
 %
@@ -538,7 +538,7 @@ MONITOR
 890
 170
 1056
-216
+215
 Traffic Output northbound
 [traffic-output] of one-of lights with [who = 0]
 17
@@ -557,10 +557,10 @@ Traffic Output eastbound
 11
 
 MONITOR
-1060
-120
-1230
-165
+1070
+125
+1240
+170
 Traffic Density eastbound
 [traffic-input] of one-of lights with [who = 1] - [traffic-output] of one-of lights with [who = 1]
 17
@@ -568,10 +568,10 @@ Traffic Density eastbound
 11
 
 MONITOR
-1060
-170
-1230
-215
+1070
+180
+1240
+225
 Traffic Density northbound
 [traffic-input] of one-of lights with [who = 0] - [traffic-output] of one-of lights with [who = 0]
 17
@@ -579,10 +579,10 @@ Traffic Density northbound
 11
 
 MONITOR
-1195
-65
-1322
-110
+870
+70
+997
+115
 NIL
 ticks-at-last-change
 17
@@ -590,15 +590,77 @@ ticks-at-last-change
 11
 
 MONITOR
-1335
-165
-1477
-210
+725
+70
+867
+115
 NIL
 average-waiting-time
 17
 1
 11
+
+PLOT
+1045
+240
+1245
+390
+Traffic Density
+Time
+Density
+0.0
+100.0
+0.0
+32.0
+true
+true
+"" ""
+PENS
+"northbound" 1.0 0 -2674135 true "" "plot count cars with [ ycor < 0]"
+"eastbound" 1.0 0 -13791810 true "" "plot count cars with [ycor = 0 and xcor < 0]"
+"overall " 1.0 0 -16777216 true "" "plot count cars with [ (ycor < 0) OR (ycor = 0 and xcor < 0)]"
+
+MONITOR
+1255
+120
+1452
+165
+Traffic Output eastbound current
+count cars with [ycor = 0 and xcor > 1]
+17
+1
+11
+
+MONITOR
+1255
+175
+1492
+220
+Traffic Output northbound current
+count cars with [xcor = 0 and ycor >= 1]
+17
+1
+11
+
+PLOT
+1255
+235
+1455
+385
+Traffic Output
+Time
+Output
+0.0
+100.0
+0.0
+7.0
+true
+true
+"" ""
+PENS
+"Overall" 1.0 0 -16777216 true "" "plot count cars with [ (ycor = 0 and xcor > 1) OR (xcor = 0 and ycor >= 1)]"
+"eastbound" 1.0 0 -13791810 true "" "plot count cars with [ycor = 0 and xcor > 1]"
+"northbound" 1.0 0 -2674135 true "" "plot count cars with [xcor = 0 and ycor >= 1]"
 
 @#$#@#$#@
 ## WHAT IS IT?
