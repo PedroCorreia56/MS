@@ -1,6 +1,7 @@
 globals [
   ticks-at-last-change  ; value of the tick counter the last time a light changed
   average-waiting-time
+  global-waiting-time
 
 ]
 
@@ -128,14 +129,24 @@ to move ; turtle procedure
       ask accidents-here [ set clear-in 5 ]
       die
     ]
+
     ; Update traffic light input and output counts
     if any? lights-here [
       let current-light one-of lights-here
+      let temp-waiting-time waiting-time ; Save waiting-time to a temporary variable
       ask current-light [
         if color = green [
           set traffic-output traffic-output + 1 ; Car passed
+          set global-waiting-time global-waiting-time + temp-waiting-time
+          set temp-waiting-time 0
         ]
       ]
+      if temp-waiting-time = 0 [
+        set waiting-time 0
+      ]
+    ]
+    if waiting-time > 0 [
+      set waiting-time waiting-time + 1
     ]
   ]
 end
@@ -350,7 +361,7 @@ speed-limit
 speed-limit
 1
 10
-10.0
+4.0
 1
 1
 NIL
@@ -365,7 +376,7 @@ max-accel
 max-accel
 1
 10
-10.0
+2.0
 1
 1
 NIL
@@ -395,7 +406,7 @@ freq-north
 freq-north
 0
 100
-100.0
+0.0
 5
 1
 %
@@ -410,7 +421,7 @@ freq-east
 freq-east
 0
 100
-20.0
+0.0
 5
 1
 %
@@ -661,6 +672,35 @@ PENS
 "Overall" 1.0 0 -16777216 true "" "plot count cars with [ (ycor = 0 and xcor > 1) OR (xcor = 0 and ycor >= 1)]"
 "eastbound" 1.0 0 -13791810 true "" "plot count cars with [ycor = 0 and xcor > 1]"
 "northbound" 1.0 0 -2674135 true "" "plot count cars with [xcor = 0 and ycor >= 1]"
+
+PLOT
+815
+225
+1035
+390
+Average car waiting time
+Time
+Wit Time
+0.0
+100.0
+0.0
+15.0
+true
+true
+"" ""
+PENS
+"Avg wait time" 1.0 0 -16777216 true "" "plot average-waiting-time"
+
+MONITOR
+1035
+60
+1152
+105
+Global waiting time
+global-waiting-time / ([traffic-output] of one-of lights with [who = 0])
+17
+1
+11
 
 @#$#@#$#@
 ## WHAT IS IT?
