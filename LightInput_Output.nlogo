@@ -9,6 +9,8 @@ breed [ lights light ]
 lights-own [
   traffic-input          ; number of cars arriving at this light
   traffic-output         ; number of cars passing through this light
+  previous-traffic-output ; number of cars passing through this light in the previous cycle
+  avg-wait-time          ; average waiting time for cars at this light
 ]
 
 breed [ accidents accident ]
@@ -30,6 +32,7 @@ cars-own [
 
 to setup
   clear-all
+  set global-waiting-time 0
   set-default-shape lights "square"
   set-default-shape accidents "fire"
   set-default-shape cars "car"
@@ -43,6 +46,8 @@ to setup
       set color green
       set traffic-input 0
       set traffic-output 0
+      set previous-traffic-output 0
+      set avg-wait-time 0
     ]
   ]
   ask patch -1 0 [
@@ -50,6 +55,8 @@ to setup
       set color red
       set traffic-input 0
       set traffic-output 0
+      set previous-traffic-output 0
+      set avg-wait-time 0
     ]
   ]
   reset-ticks
@@ -225,10 +232,21 @@ to change-to-yellow
   ]
 end
 
-to change-to-red
+to change-to-red ; Nao sei se é melhor meter o codigo do avg wait time no change-to-yellow
   ask lights with [ color = yellow ] [
     set color red
-    ask other lights [ set color green ]
+    let outputed-cars traffic-output - previous-traffic-output ; Calculate the number of cars that passed in the last cycle
+    set previous-traffic-output traffic-output  ; Save the current output for the next cycle
+    ifelse outputed-cars > 0 [
+      show (word "Outputed cars: " outputed-cars)
+      set avg-wait-time global-waiting-time / outputed-cars ; Calculate the average waiting time for the last cycle
+      show (word "Average waiting time: " avg-wait-time)
+      show (word "Global waiting time: " global-waiting-time)
+      set global-waiting-time 0 ; Reset the global waiting time Ponderar se é melhor fazer isto uma variavel da luz em si
+                                ; Nem sei se faz sentido meter isto aqui 
+    ]
+    [ set avg-wait-time 0 ] ; If no cars passed, the average waiting time is 0
+    ask other lights [ set color green ] ; Change the other light to green MUDAR ISTO NO FUTURO QUANDO TIVERMOS MAIS DE 2 SEMAFOROS
     set ticks-at-last-change ticks
   ]
 end
@@ -346,7 +364,7 @@ green-length
 green-length
 1
 50
-40.0
+12.0
 1
 1
 NIL
@@ -406,7 +424,7 @@ freq-north
 freq-north
 0
 100
-0.0
+55.0
 5
 1
 %
@@ -421,7 +439,7 @@ freq-east
 freq-east
 0
 100
-0.0
+30.0
 5
 1
 %
@@ -698,6 +716,28 @@ MONITOR
 105
 Global waiting time
 global-waiting-time / ([traffic-output] of one-of lights with [who = 0])
+17
+1
+11
+
+MONITOR
+1225
+70
+1377
+115
+Avg wait time northbound
+[avg-wait-time] of one-of lights with [who = 0]
+17
+1
+11
+
+MONITOR
+1170
+15
+1315
+60
+Avg wait time eastbound
+[avg-wait-time] of one-of lights with [who = 1]
 17
 1
 11
