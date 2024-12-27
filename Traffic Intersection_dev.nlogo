@@ -133,16 +133,16 @@ to make-new-car [ freq x y h ]
       set color one-of base-colors
       adjust-speed
     ]
-  if h = 0 [
-    ask one-of lights with [ who = 0 ] [
-      set traffic-input traffic-input + 1
-    ]
-  ]
-  if h = 90 [
-    ask one-of lights with [ who = 1 ] [
-      set traffic-input traffic-input + 1
-    ]
-  ]
+  ;if h = 0 [
+  ;  ask one-of lights with [ who = 0 ] [
+  ;    set traffic-input traffic-input + 1
+  ;  ]
+  ;]
+  ;if h = 90 [
+  ;  ask one-of lights with [ who = 1 ] [
+  ;    set traffic-input traffic-input + 1
+  ;  ]
+  ;]
   ]
 end
 
@@ -591,6 +591,23 @@ BUTTON
 go once
 go
 NIL
+1
+T
+OBSERVER
+NIL
+NIL
+NIL
+NIL
+0
+
+BUTTON
+715
+130
+870
+163
+Select intersection
+choose-current
+T
 1
 T
 OBSERVER
