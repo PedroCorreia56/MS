@@ -91,35 +91,35 @@ end
 to set-signal-colors  ;; intersection (patch) procedure
   ifelse green-light-up?
   [
-    ask patch-at -1 0 [ 
-      sprout-lights 1 [ 
-      set color red 
+    ask patch-at -1 0 [
+      sprout-lights 1 [
+      set color red
       set traffic-input 0
       set traffic-output 0
       ]
     ]
-    ask patch-at 0 1 [ 
-      sprout-lights 1 [ 
-      set color green 
+    ask patch-at 0 1 [
+      sprout-lights 1 [
+      set color green
       set traffic-input 0
       set traffic-output 0
       ]
     ]
   ]
   [
-    ask patch-at -1 0 [ 
-      sprout-lights 1 [ 
-      set color green 
+    ask patch-at -1 0 [
+      sprout-lights 1 [
+      set color green
       set traffic-input 0
       set traffic-output 0
-      ]  
+      ]
     ]
-    ask patch-at 0 1 [ 
-      sprout-lights 1 [ 
-      set color red 
+    ask patch-at 0 1 [
+      sprout-lights 1 [
+      set color red
       set traffic-input 0
       set traffic-output 0
-      ] 
+      ]
     ]
   ]
 end
@@ -135,9 +135,9 @@ to go
   spawn-car-on-road freq-east 90 "east"
 
   ; Display input/output for each light
-  ask lights [
-    set label (word "In: " traffic-input " Out: " traffic-output)
-  ]
+  ;ask lights [
+  ;  set label (word "In: " traffic-input " Out: " traffic-output)
+  ;]
 
   ; Handle light changes
   if auto? and elapsed? green-length [
@@ -290,8 +290,10 @@ end
 
 to change-to-red
   ask lights with [ color = yellow ] [
+    let nearest-light min-one-of lights with [ color = red ] [ distance myself ]
+    ask nearest-light [ set color green ]
     set color red
-    ask other lights [ set color green ]
+    ; ask other lights [ set color green ]
     set ticks-at-last-change ticks
   ]
 end
@@ -354,13 +356,13 @@ end
 ; See Info tab for full copyright and license.
 @#$#@#$#@
 GRAPHICS-WINDOW
-175
+405
 10
-568
-404
+958
+564
 -1
 -1
-11.0
+15.57143
 1
 10
 1
@@ -381,10 +383,10 @@ ticks
 30.0
 
 SLIDER
-755
-75
-852
-108
+105
+15
+202
+48
 grid-size-y
 grid-size-y
 1
@@ -396,10 +398,10 @@ NIL
 HORIZONTAL
 
 SLIDER
-755
-25
-849
-58
+10
+15
+105
+48
 grid-size-x
 grid-size-x
 1
@@ -411,10 +413,10 @@ NIL
 HORIZONTAL
 
 BUTTON
-8
-10
-98
-43
+210
+15
+300
+48
 NIL
 setup
 NIL
@@ -428,10 +430,10 @@ NIL
 1
 
 BUTTON
-105
-10
-170
-43
+310
+15
+375
+48
 NIL
 go
 T
@@ -445,11 +447,11 @@ NIL
 0
 
 BUTTON
-105
-85
-170
-119
-switch
+210
+100
+307
+133
+switch all
 change-to-yellow
 NIL
 1
@@ -462,10 +464,10 @@ NIL
 1
 
 SLIDER
-7
-319
-168
-352
+10
+310
+171
+343
 green-length
 green-length
 1
@@ -477,10 +479,10 @@ NIL
 HORIZONTAL
 
 SLIDER
-7
-125
-168
-158
+10
+116
+171
+149
 speed-limit
 speed-limit
 1
@@ -492,10 +494,10 @@ NIL
 HORIZONTAL
 
 SLIDER
-7
-168
-168
-201
+10
+159
+171
+192
 max-accel
 max-accel
 1
@@ -507,10 +509,10 @@ NIL
 HORIZONTAL
 
 SLIDER
-7
-201
-168
-234
+10
+192
+171
+225
 max-brake
 max-brake
 1
@@ -522,10 +524,10 @@ NIL
 HORIZONTAL
 
 SLIDER
-7
-243
-168
-276
+10
+234
+171
+267
 freq-north
 freq-north
 0
@@ -537,10 +539,10 @@ freq-north
 HORIZONTAL
 
 SLIDER
-7
-276
-168
-309
+10
+267
+171
+300
 freq-east
 freq-east
 0
@@ -552,10 +554,10 @@ freq-east
 HORIZONTAL
 
 SWITCH
-8
-85
+15
+65
+105
 98
-118
 auto?
 auto?
 0
@@ -563,10 +565,10 @@ auto?
 -1000
 
 SLIDER
-7
-352
-168
-385
+10
+343
+171
+376
 yellow-length
 yellow-length
 0
@@ -578,10 +580,10 @@ NIL
 HORIZONTAL
 
 MONITOR
-574
-70
-707
-115
+1110
+20
+1243
+65
 waiting overall
 count cars with [ speed = 0 ]
 0
@@ -589,10 +591,10 @@ count cars with [ speed = 0 ]
 11
 
 MONITOR
-574
-119
-707
-164
+1110
+69
+1243
+114
 waiting-eastbound
 count cars with [ heading = 90 and speed = 0 ]
 0
@@ -600,10 +602,10 @@ count cars with [ heading = 90 and speed = 0 ]
 11
 
 MONITOR
-574
-168
-707
-213
+1110
+118
+1243
+163
 waiting-northbound
 count cars with [ heading = 0 and speed = 0 ]
 0
@@ -611,10 +613,10 @@ count cars with [ heading = 0 and speed = 0 ]
 11
 
 PLOT
-574
-218
-812
-395
+1110
+168
+1348
+345
 Waiting
 time
 waiting cars
@@ -631,10 +633,10 @@ PENS
 "northbound" 1.0 0 -2674135 true "" "plot count cars with [ heading = 0 and speed = 0 ]"
 
 BUTTON
-105
-45
-170
-78
+310
+55
+375
+88
 go once
 go
 NIL
@@ -648,10 +650,10 @@ NIL
 0
 
 BUTTON
-715
-130
-870
-163
+210
+165
+365
+198
 Select intersection
 choose-current
 T
