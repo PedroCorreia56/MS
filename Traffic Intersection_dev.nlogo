@@ -131,8 +131,8 @@ end
 to go
   ask cars [ move ]
   check-for-collisions
-  make-new-car freq-north 0 min-pycor 0
-  make-new-car freq-east min-pxcor 0 90
+  spawn-car-on-road freq-north 180 "north"
+  spawn-car-on-road freq-east 90 "east"
 
   ; Display input/output for each light
   ask lights [
@@ -158,7 +158,7 @@ to spawn-car-on-road [ freq h direction ]
       set candidate-patch one-of roads with [ pycor = max-pycor ]  ;; Top row of roads
     ]
     if direction = "east" [
-      set candidate-patch one-of roads with [ pxcor = max-pxcor ]  ;; Right column of roads
+      set candidate-patch one-of roads with [ pxcor = min-pxcor ]  ;; Right column of roads
     ]
 
     if candidate-patch != nobody and not any? turtles-on candidate-patch [
@@ -204,13 +204,13 @@ to move ; turtle procedure
       die
     ]
     ; Update traffic light input and output counts
-    if any? lights-here [
-      ask current-light [
-        if color = green [
-          set traffic-output traffic-output + 1 ; Car passed
-        ]
-      ]
-    ]
+    ;if any? lights-here [
+    ;  ask current-light [
+    ;    if color = green [
+    ;      set traffic-output traffic-output + 1 ; Car passed
+    ;    ]
+    ;  ]
+    ;]
   ]
 end
 
