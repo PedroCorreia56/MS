@@ -132,6 +132,9 @@ end
 ;;;;;;;;;;;;;;;;;;;;;;
 
 to go
+
+  check-priority-vehicles
+
   ask cars [ move ]
   check-for-collisions
   spawn-car-on-road freq-north 180 "north"
@@ -170,7 +173,7 @@ to spawn-car-on-road [ freq h direction ]
         set heading h
         set color one-of non-priority-color
         adjust-speed
-        set priority? random-float 100 < 2  ;; 2% chance to be a priority vehicle 
+        set priority? random-float 100 < 50  ;; 2% chance to be a priority vehicle 
         if priority? [ set color red ]      ;; A car with priority is red
       ]
     ]
@@ -270,6 +273,25 @@ to-report is-blocked? [ target-patch ] ; turtle reporter
       ; only stop for a yellow light if I'm not already on it:
       target-patch != patch-here)
 end
+
+
+;; To check if a priority vehicle is in the queue for the given traffic light
+to-report priority-vehicle-waiting?
+  report any? cars-here with [ priority? ]
+end
+
+;; Change color to green asap
+to check-priority-vehicles
+  ask lights [
+    if priority-vehicle-waiting? [
+      if color != green [
+        set color green
+        ask other lights-on neighbors4 [ set color red ]
+      ]
+    ]
+  ]
+end
+
 
 to check-for-collisions
   ask accidents [
