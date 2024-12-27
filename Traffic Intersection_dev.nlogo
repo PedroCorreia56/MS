@@ -3,7 +3,7 @@ globals [
   grid-y-inc               ;; the amount of patches in between two roads in the y direction
   ticks-at-last-change  ; value of the tick counter the last time a light changed
 
-  current-light
+  current-intersection
   intersections
   roads
 ]
@@ -51,7 +51,7 @@ to setup
 end
 
 to setup-globals
-  set current-light nobody
+  set current-intersection nobody
   set ticks-at-last-change 0
   set grid-x-inc world-width / grid-size-x
   set grid-y-inc world-height / grid-size-y
@@ -281,6 +281,18 @@ to check-for-collisions
   ]
 end
 
+to change-current
+  ; change the nearest green light within a radius of 1 block to yellow
+  ask current-intersection [
+    let nearby-lights lights in-radius 1 ; select lights within 1 block
+    let nearest-light one-of nearby-lights with [color = green] ; find any green light in the radius
+    if nearest-light != nobody [ ; ensure there's a green light in the radius
+      ask nearest-light [ set color yellow ]
+      set ticks-at-last-change ticks
+    ]
+  ]
+end
+
 to change-to-yellow
   ask lights with [ color = green ] [
     set color yellow
@@ -311,7 +323,6 @@ to choose-current
     let y-mouse mouse-ycor
     if [intersection?] of patch x-mouse y-mouse
     [
-      update-current
       unlabel-current
       make-current patch x-mouse y-mouse
       label-current
@@ -320,19 +331,14 @@ to choose-current
   ]
 end
 
-to make-current [ new-light ]
-  set current-light new-light
-end
-
-;; update the variables for the current light
-to update-current
-  ask current-light [
-  ]
+to make-current [ new-intersection ]
+  set current-intersection new-intersection
+  print (word "New current intersection at x: " [my-col] of new-intersection " y: " [my-row] of new-intersection)
 end
 
 ;; label the current light
 to label-current
-  ask current-light
+  ask current-intersection
   [
     ask patch-at -1 1
     [
@@ -343,7 +349,7 @@ to label-current
 end
 
 to unlabel-current
-  ask current-light
+  ask current-intersection
   [
     ask patch-at -1 1
     [
@@ -391,7 +397,7 @@ grid-size-y
 grid-size-y
 1
 9
-2.0
+4.0
 1
 1
 NIL
@@ -406,7 +412,7 @@ grid-size-x
 grid-size-x
 1
 9
-2.0
+4.0
 1
 1
 NIL
@@ -448,10 +454,10 @@ NIL
 
 BUTTON
 210
-100
-307
-133
-switch all
+115
+357
+148
+switch all lights
 change-to-yellow
 NIL
 1
@@ -532,7 +538,7 @@ freq-north
 freq-north
 0
 100
-60.0
+100.0
 5
 1
 %
@@ -651,9 +657,9 @@ NIL
 
 BUTTON
 210
-165
+195
 365
-198
+228
 Select intersection
 choose-current
 T
@@ -665,6 +671,23 @@ NIL
 NIL
 NIL
 0
+
+BUTTON
+210
+155
+377
+188
+switch current light
+change-current
+NIL
+1
+T
+OBSERVER
+NIL
+NIL
+NIL
+NIL
+1
 
 @#$#@#$#@
 ## WHAT IS IT?
