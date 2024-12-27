@@ -57,7 +57,7 @@ to setup-globals
   set ticks-at-last-change 0
   set grid-x-inc world-width / grid-size-x
   set grid-y-inc world-height / grid-size-y
-   set   non-priority-color  [blue green yellow orange] 
+  set   non-priority-color  [blue green yellow orange] 
 end
 
 to setup-patches
@@ -174,6 +174,7 @@ to spawn-car-on-road [ freq h direction ]
         set color one-of non-priority-color
         adjust-speed
         set priority? random-float 100 < 50  ;; 2% chance to be a priority vehicle 
+        if priority? and direction != "north" [ stop ] 
         if priority? [ set color red ]      ;; A car with priority is red
       ]
     ]
@@ -286,7 +287,7 @@ to check-priority-vehicles
     if priority-vehicle-waiting? [
       if color != green [
         set color green
-        ask other lights-on neighbors4 [ set color red ]
+        ask other lights-on neighbors [ set color red ]
       ]
     ]
   ]
