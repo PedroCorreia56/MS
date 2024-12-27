@@ -6,6 +6,7 @@ globals [
   current-intersection
   intersections
   roads
+  non-priority-color
 ]
 
 breed [ lights light ]
@@ -22,6 +23,7 @@ accidents-own [
 breed [ cars car ]
 cars-own [
   speed                 ; how many patches per tick the car moves
+  priority?             ; if the vehicle is prioritary
 ]
 
 patches-own [
@@ -55,6 +57,7 @@ to setup-globals
   set ticks-at-last-change 0
   set grid-x-inc world-width / grid-size-x
   set grid-y-inc world-height / grid-size-y
+   set   non-priority-color  [blue green yellow orange] 
 end
 
 to setup-patches
@@ -165,8 +168,10 @@ to spawn-car-on-road [ freq h direction ]
       create-cars 1 [
         setxy [pxcor] of candidate-patch [pycor] of candidate-patch
         set heading h
-        set color one-of base-colors
+        set color one-of non-priority-color
         adjust-speed
+        set priority? random-float 100 < 2  ;; 2% chance to be a priority vehicle 
+        if priority? [ set color red ]      ;; A car with priority is red
       ]
     ]
   ]
@@ -177,7 +182,7 @@ to make-new-car [ freq x y h ]
     create-cars 1 [
       setxy x y
       set heading h
-      set color one-of base-colors
+      set color one-of non-priority-color
       adjust-speed
     ]
   ;if h = 0 [
