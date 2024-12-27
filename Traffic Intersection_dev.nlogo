@@ -1,6 +1,6 @@
 globals [
   grid-x-inc               ;; the amount of patches in between two roads in the x direction
-  grid-y-inc
+  grid-y-inc               ;; the amount of patches in between two roads in the y direction
   ticks-at-last-change  ; value of the tick counter the last time a light changed
 
   current-light
@@ -37,15 +37,15 @@ patches-own [
 
 to setup
   clear-all
+  set-default-shape lights "square"
+  set-default-shape accidents "fire"
+  set-default-shape cars "car"
+
   setup-globals
 
   setup-patches
   make-current one-of intersections
   label-current
-
-  set-default-shape lights "square"
-  set-default-shape accidents "fire"
-  set-default-shape cars "car"
 
   reset-ticks
 end
@@ -63,7 +63,7 @@ to setup-patches
     set green-light-up? true
     set my-row -1
     set my-col -1
-    set pcolor brown + 3
+    set pcolor green - 1
   ]
 
   set roads patches with
@@ -73,7 +73,7 @@ to setup-patches
     [(floor((pxcor + max-pxcor - floor(grid-x-inc - 1)) mod grid-x-inc) = 0) and
     (floor((pycor + max-pycor) mod grid-y-inc) = 0)]
 
-  ask roads [ set pcolor white ]
+  ask roads [ set pcolor black ]
   setup-intersections
 end
 
@@ -91,12 +91,36 @@ end
 to set-signal-colors  ;; intersection (patch) procedure
   ifelse green-light-up?
   [
-    ask patch-at -1 0 [ set pcolor red ]
-    ask patch-at 0 1 [ set pcolor green ]
+    ask patch-at -1 0 [ 
+      sprout-lights 1 [ 
+      set color red 
+      set traffic-input 0
+      set traffic-output 0
+      ]
+    ]
+    ask patch-at 0 1 [ 
+      sprout-lights 1 [ 
+      set color green 
+      set traffic-input 0
+      set traffic-output 0
+      ]
+    ]
   ]
   [
-    ask patch-at -1 0 [ set pcolor green ]
-    ask patch-at 0 1 [ set pcolor red ]
+    ask patch-at -1 0 [ 
+      sprout-lights 1 [ 
+      set color green 
+      set traffic-input 0
+      set traffic-output 0
+      ]  
+    ]
+    ask patch-at 0 1 [ 
+      sprout-lights 1 [ 
+      set color red 
+      set traffic-input 0
+      set traffic-output 0
+      ] 
+    ]
   ]
 end
 
@@ -123,6 +147,29 @@ to go
     change-to-red
   ]
   tick
+end
+
+to spawn-car-on-road [ freq h direction ]
+  ;; Choose a random road patch in the desired direction to spawn cars
+  if random-float 100 < freq [
+    let candidate-patch nobody
+
+    if direction = "north" [
+      set candidate-patch one-of roads with [ pycor = max-pycor ]  ;; Top row of roads
+    ]
+    if direction = "east" [
+      set candidate-patch one-of roads with [ pxcor = max-pxcor ]  ;; Right column of roads
+    ]
+
+    if candidate-patch != nobody and not any? turtles-on candidate-patch [
+      create-cars 1 [
+        setxy [pxcor] of candidate-patch [pycor] of candidate-patch
+        set heading h
+        set color one-of base-colors
+        adjust-speed
+      ]
+    ]
+  ]
 end
 
 to make-new-car [ freq x y h ]
