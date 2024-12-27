@@ -57,7 +57,7 @@ to setup-globals
   set ticks-at-last-change 0
   set grid-x-inc world-width / grid-size-x
   set grid-y-inc world-height / grid-size-y
-  set   non-priority-color  [blue green yellow orange] 
+  set non-priority-color  [blue green yellow orange] 
 end
 
 to setup-patches
@@ -278,8 +278,15 @@ end
 
 ;; To check if a priority vehicle is in the queue for the given traffic light
 to-report priority-vehicle-waiting?
-  report any? cars-here with [ priority? ]
+  let is-priority-waiting any? (cars in-radius 10)  with [priority?]
+  
+  if is-priority-waiting [
+    print "Priority vehicle waiting!"
+  ]
+  
+  report is-priority-waiting
 end
+
 
 ;; Change color to green asap
 to check-priority-vehicles
