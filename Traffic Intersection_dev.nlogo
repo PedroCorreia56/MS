@@ -13,6 +13,7 @@ breed [ lights light ]
 lights-own [
   traffic-input          ; number of cars arriving at this light
   traffic-output         ; number of cars passing through this light
+  input-patch            ; the patch where the cars are coming from
 ]
 
 breed [ accidents accident ]
@@ -24,6 +25,7 @@ breed [ cars car ]
 cars-own [
   speed                 ; how many patches per tick the car moves
   priority?             ; if the vehicle is prioritary
+  last-light            ; the last light the car passed
 ]
 
 patches-own [
@@ -31,6 +33,7 @@ patches-own [
   green-light-up?
   my-row
   my-col
+  output-patch
 ]
 
 ;;;;;;;;;;;;;;;;;;;;
@@ -44,7 +47,6 @@ to setup
   set-default-shape cars "car"
 
   setup-globals
-
   setup-patches
   make-current one-of intersections
   label-current
@@ -71,7 +73,7 @@ to setup-patches
 
   set roads patches with
     [(floor((pxcor + max-pxcor - floor(grid-x-inc - 1)) mod grid-x-inc) = 0) or
-    (floor((pycor + max-pycor) mod grid-y-inc) = 0)]
+    (floor((pycor + max-pycor) mod grid-y-inc) = 0) ]
   set intersections roads with
     [(floor((pxcor + max-pxcor - floor(grid-x-inc - 1)) mod grid-x-inc) = 0) and
     (floor((pycor + max-pycor) mod grid-y-inc) = 0)]
@@ -88,40 +90,51 @@ to setup-intersections
     set my-row (pycor + max-pycor) / grid-y-inc
     set my-col (pxcor + max-pxcor - floor(grid-x-inc - 1)) / grid-x-inc
     set-signal-colors
+    set output-patch patch-at 0 0
+    ask output-patch [ set pcolor yellow ]
   ]
 end
 
-to set-signal-colors  ;; intersection (patch) procedure
-  ifelse green-light-up?
-  [
+to set-signal-colors
+  let y-dist floor(grid-y-inc - 2)  ; distance to start of the road
+  let x-dist floor(grid-x-inc - 2) * -1 ; distance to start of the road in the x direction
+    
+  ifelse green-light-up? [
     ask patch-at -1 0 [
       sprout-lights 1 [
-      set color red
-      set traffic-input 0
-      set traffic-output 0
+        set color red
+        set traffic-input 0
+        set traffic-output 0
+        set input-patch patch-at x-dist 0
+        ask input-patch [ set pcolor blue ] 
       ]
     ]
     ask patch-at 0 1 [
       sprout-lights 1 [
-      set color green
-      set traffic-input 0
-      set traffic-output 0
+        set color green
+        set traffic-input 0
+        set traffic-output 0
+        set input-patch patch-at 0 y-dist
+        ask input-patch [ set pcolor blue ]
       ]
     ]
-  ]
-  [
+  ] [
     ask patch-at -1 0 [
       sprout-lights 1 [
-      set color green
-      set traffic-input 0
-      set traffic-output 0
+        set color green
+        set traffic-input 0
+        set traffic-output 0
+        set input-patch patch-at x-dist 0
+        ask input-patch [ set pcolor blue ]
       ]
     ]
     ask patch-at 0 1 [
       sprout-lights 1 [
-      set color red
-      set traffic-input 0
-      set traffic-output 0
+        set color red
+        set traffic-input 0
+        set traffic-output 0
+        set input-patch patch-at 0 y-dist
+        ask input-patch [ set pcolor blue ]
       ]
     ]
   ]
@@ -134,16 +147,20 @@ end
 to go
 
   check-priority-vehicles
-
+ 
   ask cars [ move ]
+  
   check-for-collisions
   spawn-car-on-road freq-north 180 "north"
   spawn-car-on-road freq-east 90 "east"
 
+
+
+  ;ask cars[print (word "X: " pxcor " Y: " pycor)]
   ; Display input/output for each light
-  ;ask lights [
-  ;  set label (word "In: " traffic-input " Out: " traffic-output)
-  ;]
+  ask lights [
+    set label (word "In: " traffic-input " Out: " traffic-output)
+  ]
 
   ; Handle light changes
   if auto? and elapsed? green-length [
@@ -172,6 +189,7 @@ to spawn-car-on-road [ freq h direction ]
         setxy [pxcor] of candidate-patch [pycor] of candidate-patch
         set heading h
         set color one-of non-priority-color
+        set last-light nobody
         adjust-speed
         set priority? random-float 100 < 50  ;; 2% chance to be a priority vehicle 
         if priority? and direction != "north" [ stop ] 
@@ -212,15 +230,40 @@ to move ; turtle procedure
       ask accidents-here [ set clear-in 5 ]
       die
     ]
-    ; Update traffic light input and output counts
-    ;if any? lights-here [
-    ;  ask current-light [
-    ;    if color = green [
-    ;      set traffic-output traffic-output + 1 ; Car passed
-    ;    ]
-    ;  ]
-    ;]
+  
+
+    ; Update traffic and output count
+    if any? lights-here [
+      let current-light one-of lights-here
+      ask current-light [
+        if color = green [
+          set traffic-output traffic-output + 1 ; Car passed
+        ]
+      ]
+    ]
+
   ]
+  let car-x pxcor
+  let car-y pycor
+  let car-last-light last-light
+  ; Update traffic input 
+    ask lights [  
+      if (car-last-light != self)[ ;; if the car is not on the same light
+        let light-x [pxcor] of self
+        let light-y [pycor] of self
+        let input-patch-x [pxcor] of input-patch 
+        let input-patch-y [pycor] of input-patch
+        ; see if the car is between the light and the input patch
+        if (car-x >= min (list light-x input-patch-x) and car-x <= max (list light-x input-patch-x)) and
+           (car-y >= min (list light-y input-patch-y) and car-y <= max (list light-y input-patch-y)) [
+          set traffic-input traffic-input + 1
+          set car-last-light self
+        ]
+      ]
+    ]
+    set last-light car-last-light
+ 
+
 end
 
 to adjust-speed
@@ -375,7 +418,7 @@ end
 to label-current
   ask current-intersection
   [
-    ask patch-at -1 1
+    ask patch-at -1 2
     [
       set plabel-color black
       set plabel "current"
@@ -386,7 +429,7 @@ end
 to unlabel-current
   ask current-intersection
   [
-    ask patch-at -1 1
+    ask patch-at -1 2
     [
       set plabel ""
     ]
