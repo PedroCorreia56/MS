@@ -59,7 +59,7 @@ to setup-globals
   set ticks-at-last-change 0
   set grid-x-inc world-width / grid-size-x
   set grid-y-inc world-height / grid-size-y
-  set non-priority-color  [blue green yellow orange] 
+  set non-priority-color  [blue green yellow orange]
 end
 
 to setup-patches
@@ -98,7 +98,7 @@ end
 to set-signal-colors
   let y-dist floor(grid-y-inc - 2)  ; distance to start of the road
   let x-dist floor(grid-x-inc - 2) * -1 ; distance to start of the road in the x direction
-    
+
   ifelse green-light-up? [
     ask patch-at -1 0 [
       sprout-lights 1 [
@@ -106,7 +106,7 @@ to set-signal-colors
         set traffic-input 0
         set traffic-output 0
         set input-patch patch-at x-dist 0
-        ask input-patch [ set pcolor blue ] 
+        ask input-patch [ set pcolor blue ]
       ]
     ]
     ask patch-at 0 1 [
@@ -147,9 +147,9 @@ end
 to go
 
   check-priority-vehicles
- 
+
   ask cars [ move ]
-  
+
   check-for-collisions
   spawn-car-on-road freq-north 180 "north"
   spawn-car-on-road freq-east 90 "east"
@@ -191,8 +191,8 @@ to spawn-car-on-road [ freq h direction ]
         set color one-of non-priority-color
         set last-light nobody
         adjust-speed
-        set priority? random-float 100 < 50  ;; 2% chance to be a priority vehicle 
-        if priority? and direction != "north" [ stop ] 
+        set priority? random-float 100 < 50  ;; 2% chance to be a priority vehicle
+        if priority? and direction != "north" [ stop ]
         if priority? [ set color red ]      ;; A car with priority is red
       ]
     ]
@@ -230,7 +230,7 @@ to move ; turtle procedure
       ask accidents-here [ set clear-in 5 ]
       die
     ]
-  
+
 
     ; Update traffic and output count
     if any? lights-here [
@@ -246,12 +246,12 @@ to move ; turtle procedure
   let car-x pxcor
   let car-y pycor
   let car-last-light last-light
-  ; Update traffic input 
-    ask lights [  
+  ; Update traffic input
+    ask lights [
       if (car-last-light != self)[ ;; if the car is not on the same light
         let light-x [pxcor] of self
         let light-y [pycor] of self
-        let input-patch-x [pxcor] of input-patch 
+        let input-patch-x [pxcor] of input-patch
         let input-patch-y [pycor] of input-patch
         ; see if the car is between the light and the input patch
         if (car-x >= min (list light-x input-patch-x) and car-x <= max (list light-x input-patch-x)) and
@@ -262,7 +262,7 @@ to move ; turtle procedure
       ]
     ]
     set last-light car-last-light
- 
+
 
 end
 
@@ -322,11 +322,11 @@ end
 ;; To check if a priority vehicle is in the queue for the given traffic light
 to-report priority-vehicle-waiting?
   let is-priority-waiting any? (cars in-radius 10)  with [priority?]
-  
+
   if is-priority-waiting [
     print "Priority vehicle waiting!"
   ]
-  
+
   report is-priority-waiting
 end
 
@@ -435,6 +435,68 @@ to unlabel-current
     ]
   ]
 end
+
+to-report current-intersection-traffic-input-south
+  if current-intersection = nobody [ report 0 ]  ;; Handle the case where no intersection is selected
+
+  let temp-input 0
+  ask current-intersection [
+    let nearby-lights lights in-radius 1 ; select lights within 1 block
+    let current-light one-of nearby-lights with [who mod 2 = 1] ; find any green light in the radius
+    set temp-input [traffic-input] of current-light
+  ]
+  report temp-input
+end
+
+to-report current-intersection-traffic-input-east
+  if current-intersection = nobody [ report 0 ]  ;; Handle the case where no intersection is selected
+
+  let temp-input 0
+  ask current-intersection [
+    let nearby-lights lights in-radius 1 ; select lights within 1 block
+    let current-light one-of nearby-lights with [who mod 2 = 0] ; find any green light in the radius
+    set temp-input [traffic-input] of current-light
+  ]
+  report temp-input
+end
+
+to-report current-intersection-traffic-density-south
+  if current-intersection = nobody [ report 0 ]  ;; Handle the case where no intersection is selected
+
+  let temp-density 0
+  ask current-intersection [
+    let nearby-lights lights in-radius 1 ; select lights within 1 block
+    let current-light one-of nearby-lights with [who mod 2 = 1] ; find any green light in the radius
+    set temp-density ( [traffic-input] of current-light - [traffic-output] of current-light )
+  ]
+  report temp-density
+end
+
+to-report current-intersection-traffic-density-east
+  if current-intersection = nobody [ report 0 ]  ;; Handle the case where no intersection is selected
+
+  let temp-density 0
+  ask current-intersection [
+    let nearby-lights lights in-radius 1 ; select lights within 1 block
+    let current-light one-of nearby-lights with [who mod 2 = 0] ; find any green light in the radius
+    set temp-density ( [traffic-input] of current-light - [traffic-output] of current-light )
+  ]
+  report temp-density
+end
+
+to-report current-intersection-traffic-density-overall
+  if current-intersection = nobody [ report 0 ]  ;; Handle the case where no intersection is selected
+
+  let temp-density 0
+  ask current-intersection [
+    let nearby-lights lights in-radius 1 ; select lights within 1 block
+    ask nearby-lights [
+      set temp-density (temp-density + [traffic-input] of self - [traffic-output] of self)
+    ]
+  ]
+  report temp-density
+end
+
 
 ; Copyright 1998 Uri Wilensky.
 ; See Info tab for full copyright and license.
@@ -766,6 +828,26 @@ NIL
 NIL
 NIL
 1
+
+PLOT
+990
+405
+1190
+555
+Current Intersection Traffic Density
+Time
+Density
+0.0
+10.0
+0.0
+5.0
+true
+true
+"" ""
+PENS
+"Overall" 1.0 0 -16777216 true "" "plot current-intersection-traffic-density-overall"
+"Southbound" 1.0 0 -10649926 true "" "plot current-intersection-traffic-density-south"
+"Eastbound" 1.0 0 -2674135 true "" "plot current-intersection-traffic-density-east"
 
 @#$#@#$#@
 ## WHAT IS IT?
