@@ -136,20 +136,23 @@ to go
   check-for-collisions
   spawn-car-on-road freq-north 180 "north"
   spawn-car-on-road freq-west 90 "west"
+    check-priority-vehicles
 
-  check-priority-vehicles
 
   ; Display input/output for each light
   ;ask lights [
   ;  set label (word "In: " traffic-input " Out: " traffic-output)
   ;]
-
-  ; Handle light changes
-  if auto? and elapsed? green-length [
-    change-to-yellow
-  ]
-  if any? lights with [ color = yellow ] and elapsed? yellow-length [
-    change-to-red
+  ifelse (has-priority-vehicles) [
+    update-lights-for-priority
+  ] [
+    ; Handle regular light changes
+    if auto? and elapsed? green-length [
+      change-to-yellow
+    ]
+    if any? lights with [ color = yellow ] and elapsed? yellow-length [
+      change-to-red
+    ]
   ]
   tick
 end
@@ -327,7 +330,7 @@ to check-priority-vehicles
 ;; Check all cars to see if they are affected by this light
     ask cars [
       let affecting-light traffic-light-affecting
-      if affecting-light = myself and priority? [
+      if affecting-light = myself and priority? [ ;; only for prioritary
         set priority-vehicle-detected true
       ]
     ]
@@ -337,7 +340,47 @@ if priority-vehicle-detected and color != green [
       set color green
     ]
   ]
+
 end
+
+
+to update-lights-for-priority
+  let priority-vehicle one-of cars with [priority?] ; assuming red cars are priority vehicles
+  
+ if priority-vehicle != nobody [
+    let vehicle-heading [heading] of priority-vehicle  ;; Get the heading of the priority vehicle
+    let vehicle-pxcor [pxcor] of priority-vehicle     ;; Get the pxcor of the priority vehicle
+    let vehicle-pycor [pycor] of priority-vehicle     ;; Get the pycor of the priority vehicle
+
+    print (word "Priority vehicle detected with heading: " vehicle-heading)
+    
+    ; Update lights based on the heading
+    if vehicle-heading = 180 [  ;; Vehicle is heading north
+      ask lights with [pxcor > vehicle-pxcor] [set color green]  ;; Turn lights green on the right
+      ask lights with [pxcor < vehicle-pxcor] [set color red]    ;; Turn lights red on the left
+    ]
+    ; Add other directional handling if necessary
+  ]
+end
+
+
+to-report has-priority-vehicles
+  let priority-vehicle-detected false
+
+  ask lights [
+    ; Check all cars to see if they are affected by this light
+    ask cars [
+      let affecting-light traffic-light-affecting
+      if affecting-light = myself and priority? [ ;; only for priority vehicles
+        set priority-vehicle-detected true
+      ]
+    ]
+  ]
+  
+  report priority-vehicle-detected  ;; return true or false
+end
+
+
 
 
 to check-for-collisions
