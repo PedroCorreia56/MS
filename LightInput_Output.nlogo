@@ -62,7 +62,7 @@ to go
   ask cars [ move ]
   check-for-collisions
   make-new-car freq-north 0 min-pycor 0
-  make-new-car freq-east min-pxcor 0 90
+  make-new-car freq-west min-pxcor 0 90
 
   ; Display input/output for each light
   ask lights [
@@ -406,8 +406,8 @@ SLIDER
 276
 168
 309
-freq-east
-freq-east
+freq-west
+freq-west
 0
 100
 20.0
@@ -458,7 +458,7 @@ MONITOR
 119
 707
 164
-waiting-eastbound
+waiting-westbound
 count cars with [ heading = 90 and speed = 0 ]
 0
 1
@@ -492,7 +492,7 @@ true
 "" ""
 PENS
 "overall" 1.0 0 -16777216 true "" "plot count cars with [ speed = 0 ]"
-"eastbound" 1.0 0 -13345367 true "" "plot count cars with [ heading = 90 and speed = 0 ]"
+"westbound" 1.0 0 -13345367 true "" "plot count cars with [ heading = 90 and speed = 0 ]"
 "northbound" 1.0 0 -2674135 true "" "plot count cars with [ heading = 0 and speed = 0 ]"
 
 BUTTON
@@ -528,7 +528,7 @@ MONITOR
 120
 885
 165
-Traffic Input eastbound
+Traffic Input westbound
 [traffic-input] of one-of lights with [who = 1]
 17
 1
@@ -550,7 +550,7 @@ MONITOR
 120
 1055
 165
-Traffic Output eastbound
+Traffic Output westbound
 [traffic-output] of one-of lights with [who = 1]
 17
 1
@@ -561,7 +561,7 @@ MONITOR
 125
 1240
 170
-Traffic Density eastbound
+Traffic Density westbound
 [traffic-input] of one-of lights with [who = 1] - [traffic-output] of one-of lights with [who = 1]
 17
 1
@@ -617,7 +617,7 @@ true
 "" ""
 PENS
 "northbound" 1.0 0 -2674135 true "" "plot count cars with [ ycor < 0]"
-"eastbound" 1.0 0 -13791810 true "" "plot count cars with [ycor = 0 and xcor < 0]"
+"westbound" 1.0 0 -13791810 true "" "plot count cars with [ycor = 0 and xcor < 0]"
 "overall " 1.0 0 -16777216 true "" "plot count cars with [ (ycor < 0) OR (ycor = 0 and xcor < 0)]"
 
 MONITOR
@@ -625,7 +625,7 @@ MONITOR
 120
 1452
 165
-Traffic Output eastbound current
+Traffic Output westbound current
 count cars with [ycor = 0 and xcor > 1]
 17
 1
@@ -659,7 +659,7 @@ true
 "" ""
 PENS
 "Overall" 1.0 0 -16777216 true "" "plot count cars with [ (ycor = 0 and xcor > 1) OR (xcor = 0 and ycor >= 1)]"
-"eastbound" 1.0 0 -13791810 true "" "plot count cars with [ycor = 0 and xcor > 1]"
+"westbound" 1.0 0 -13791810 true "" "plot count cars with [ycor = 0 and xcor > 1]"
 "northbound" 1.0 0 -2674135 true "" "plot count cars with [xcor = 0 and ycor >= 1]"
 
 @#$#@#$#@
@@ -685,13 +685,13 @@ The rules for each car are:
 
 WAIT-TIME-OVERALL shows how many cars are waiting during the given clock tick.
 
-WAIT-TIME-EASTBOUND shows how many eastbound cars are waiting during the given clock tick.
+WAIT-TIME-westBOUND shows how many westbound cars are waiting during the given clock tick.
 
 WAIT-TIME-NORTHBOUND shows how many northbound cars are waiting during the given clock tick.
 
 CLOCK shows how many ticks have elapsed.
 
-Use the FREQ-EAST slider to select how often new eastbound cars travel on the road.
+Use the FREQ-west slider to select how often new westbound cars travel on the road.
 
 Use the FREQ-NORTH slider to select how often new northbound cars travel on the road.
 
@@ -731,7 +731,7 @@ Compare your predicted results with the actual results.
 
 - What assumptions that you made need to be revised?
 
-Try different numbers of eastbound cars while keeping all other slider values the same.
+Try different numbers of westbound cars while keeping all other slider values the same.
 
 Try different numbers of northbound cars while keeping all other slider values the same.
 
@@ -743,7 +743,7 @@ Try different values of GREEN-LENGTH and YELLOW-LENGTH while keeping all other s
 
 For all of the above cases, consider the following:
 
-- What happens to the waiting time of eastbound cars?
+- What happens to the waiting time of westbound cars?
 
 - What happens to the waiting time of northbound cars?
 
