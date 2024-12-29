@@ -136,16 +136,16 @@ to go
   check-for-collisions
   spawn-car-on-road freq-north 180 "north"
   spawn-car-on-road freq-west 90 "west"
-    check-priority-vehicles
+  check-priority-vehicles
 
 
   ; Display input/output for each light
   ;ask lights [
   ;  set label (word "In: " traffic-input " Out: " traffic-output)
   ;]
-  ifelse (has-priority-vehicles) [
-    update-lights-for-priority
-  ] [
+ ; ifelse (has-priority-vehicles) [
+ ;   update-lights-for-priority
+  ;] [
     ; Handle regular light changes
     if auto? and elapsed? green-length [
       change-to-yellow
@@ -153,7 +153,7 @@ to go
     if any? lights with [ color = yellow ] and elapsed? yellow-length [
       change-to-red
     ]
-  ]
+  ;]
   tick
 end
 
