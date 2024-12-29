@@ -333,11 +333,20 @@ to check-priority-vehicles
       if affecting-light = myself and priority? [ ;; only for prioritary
         set priority-vehicle-detected true
       ]
+
     ]
 
 if priority-vehicle-detected and color != green [
       print (word "Priority vehicle detected at light " who ". Changing to green.")
       set color green
+
+       ;; Turn intersecting lights red
+      ask lights-on neighbors [
+        if color != red [
+          print (word "Setting neighboring light " who " to red.")
+          set color red
+        ]
+      ]
     ]
   ]
 
