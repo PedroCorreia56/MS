@@ -135,7 +135,7 @@ to go
   ask cars [ move ]
   check-for-collisions
   spawn-car-on-road freq-north 180 "north"
-  spawn-car-on-road freq-east 90 "west"
+  spawn-car-on-road freq-west 90 "west"
 
   check-priority-vehicles
 
@@ -625,8 +625,8 @@ SLIDER
 267
 171
 300
-freq-east
-freq-east
+freq-west
+freq-west
 0
 100
 100.0
@@ -677,7 +677,7 @@ MONITOR
 69
 1243
 114
-waiting-eastbound
+waiting-westbound
 count cars with [ heading = 90 and speed = 0 ]
 0
 1
@@ -711,7 +711,7 @@ true
 "" ""
 PENS
 "overall" 1.0 0 -16777216 true "" "plot count cars with [ speed = 0 ]"
-"eastbound" 1.0 0 -13345367 true "" "plot count cars with [ heading = 90 and speed = 0 ]"
+"westbound" 1.0 0 -13345367 true "" "plot count cars with [ heading = 90 and speed = 0 ]"
 "northbound" 1.0 0 -2674135 true "" "plot count cars with [ heading = 0 and speed = 0 ]"
 
 BUTTON
@@ -788,13 +788,13 @@ The rules for each car are:
 
 WAIT-TIME-OVERALL shows how many cars are waiting during the given clock tick.
 
-WAIT-TIME-EASTBOUND shows how many eastbound cars are waiting during the given clock tick.
+WAIT-TIME-westBOUND shows how many westbound cars are waiting during the given clock tick.
 
 WAIT-TIME-NORTHBOUND shows how many northbound cars are waiting during the given clock tick.
 
 CLOCK shows how many ticks have elapsed.
 
-Use the FREQ-EAST slider to select how often new eastbound cars travel on the road.
+Use the FREQ-west slider to select how often new westbound cars travel on the road.
 
 Use the FREQ-NORTH slider to select how often new northbound cars travel on the road.
 
@@ -834,7 +834,7 @@ Compare your predicted results with the actual results.
 
 - What assumptions that you made need to be revised?
 
-Try different numbers of eastbound cars while keeping all other slider values the same.
+Try different numbers of westbound cars while keeping all other slider values the same.
 
 Try different numbers of northbound cars while keeping all other slider values the same.
 
@@ -846,7 +846,7 @@ Try different values of GREEN-LENGTH and YELLOW-LENGTH while keeping all other s
 
 For all of the above cases, consider the following:
 
-- What happens to the waiting time of eastbound cars?
+- What happens to the waiting time of westbound cars?
 
 - What happens to the waiting time of northbound cars?
 
