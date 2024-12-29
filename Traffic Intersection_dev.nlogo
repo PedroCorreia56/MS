@@ -135,7 +135,7 @@ to go
   ask cars [ move ]
   check-for-collisions
   spawn-car-on-road freq-north 180 "north"
-  spawn-car-on-road freq-east 90 "east"
+  spawn-car-on-road freq-east 90 "west"
 
   check-priority-vehicles
 
@@ -162,7 +162,7 @@ to spawn-car-on-road [ freq h direction ]
     if direction = "north" [
       set candidate-patch one-of roads with [ pycor = max-pycor ]  ;; Top row of roads
     ]
-    if direction = "east" [
+    if direction = "west" [
       set candidate-patch one-of roads with [ pxcor = min-pxcor ]  ;; Right column of roads
     ]
 
@@ -277,18 +277,34 @@ to-report is-blocked? [ target-patch ] ; turtle reporter
       target-patch != patch-here)
 end
 
+to-report traffic-light-affecting
+  ;; Reports the light affecting the current vehicle (self)
+  let relevant-light nobody
+  let target-patch patch-ahead 1
+
+  ;; Loop through patches in the direction of travel to find a light
+  while [target-patch != nobody and relevant-light = nobody] [
+    if any? lights-on target-patch [
+      set relevant-light one-of lights-on target-patch
+    ]
+    set target-patch patch-ahead (distance target-patch + 1)
+  ]
+
+  report relevant-light
+end
+
 
 ;; To check if a priority vehicle is in the queue for the given traffic light
 to-report priority-vehicle-waiting?
   let is-priority-waiting false
 
   ask cars with [priority? and speed = 0] [
-    ; Check if the car is aligned with any northbound light
+    ; Car aligned with any northbound light
     if any? patches with [pxcor = [xcor] of myself and pycor < [ycor] of myself] [
       set is-priority-waiting true
     ]
     
-    ; Check if the car is aligned with any westbound light
+    ; Car aligned with any westbound light
     if any? patches with [pycor = [ycor] of myself and pxcor > [xcor] of myself] [
       set is-priority-waiting true
     ]
@@ -304,14 +320,21 @@ end
 
 ;; Change color to green asap
 to check-priority-vehicles
+
   ask lights [
-    if priority-vehicle-waiting? [
-      if color != green [
-        ask other lights-on neighbors [ 
-          set color yellow
-          print "Priority vehicle detected! Changing light to yellow."
-        ]
+    let priority-vehicle-detected false
+
+;; Check all cars to see if they are affected by this light
+    ask cars [
+      let affecting-light traffic-light-affecting
+      if affecting-light = myself and priority? [
+        set priority-vehicle-detected true
       ]
+    ]
+
+if priority-vehicle-detected and color != green [
+      print (word "Priority vehicle detected at light " who ". Changing to green.")
+      set color green
     ]
   ]
 end
