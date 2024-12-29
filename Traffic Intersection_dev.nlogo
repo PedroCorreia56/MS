@@ -7,6 +7,7 @@ globals [
   intersections
   roads
   non-priority-color
+  total-waiting-time
 ]
 
 breed [ lights light ]
@@ -26,6 +27,7 @@ cars-own [
   speed                 ; how many patches per tick the car moves
   priority?             ; if the vehicle is prioritary
   last-light            ; the last light the car passed
+  waiting-time          ; how many ticks the car has been waiting
 ]
 
 patches-own [
@@ -60,6 +62,7 @@ to setup-globals
   set grid-x-inc world-width / grid-size-x
   set grid-y-inc world-height / grid-size-y
   set non-priority-color  [blue green yellow orange]
+  set total-waiting-time 0
 end
 
 to setup-patches
@@ -190,6 +193,7 @@ to spawn-car-on-road [ freq h direction ]
         set heading h
         set color one-of non-priority-color
         set last-light nobody
+        set waiting-time 0
         adjust-speed
         set priority? random-float 100 < 50  ;; 2% chance to be a priority vehicle
         if priority? and direction != "north" [ stop ]
@@ -241,12 +245,18 @@ to move ; turtle procedure
         ]
       ]
     ]
-
   ]
+
+  if speed = 0 [
+      set waiting-time waiting-time + 1
+      set total-waiting-time total-waiting-time + 1
+  ]
+
   let car-x pxcor
   let car-y pycor
   let car-last-light last-light
   ; Update traffic input
+  ; Check if the car is on a light and if it's not the same light as the last one
     ask lights [
       if (car-last-light != self)[ ;; if the car is not on the same light
         let light-x [pxcor] of self
@@ -497,6 +507,43 @@ to-report current-intersection-traffic-density-overall
   report temp-density
 end
 
+to-report total-traffic-input
+  let temp-input 0
+  ask lights [
+    let input-patch-xcord [pxcor] of input-patch
+    let input-patch-ycord [pycor] of input-patch
+    if (input-patch-xcord = (max-pxcor * (-1))) or (input-patch-ycord = max-pycor) [
+      set temp-input (temp-input + traffic-input)
+    ]
+  ]
+  report temp-input
+end
+
+to-report total-traffic-output
+  let temp-output 0
+  ask lights [
+    if (pxcor = (max-pxcor - 1)) or (pycor = ((max-pycor - 1)*(-1))) [
+      set temp-output (temp-output + traffic-output)
+    ]
+  ]
+  report temp-output
+end
+
+to-report car-total-waiting-time
+  let temp-waiting 0
+  ask cars [
+    set temp-waiting (temp-waiting + waiting-time)
+  ]
+  report temp-waiting
+end
+
+to-report report-total-waiting-time
+  report total-waiting-time
+end
+
+to-report average-total-waiting-time
+  report total-waiting-time / total-traffic-input
+end
 
 ; Copyright 1998 Uri Wilensky.
 ; See Info tab for full copyright and license.
@@ -759,10 +806,10 @@ count cars with [ heading = 0 and speed = 0 ]
 11
 
 PLOT
-1110
-168
-1348
-345
+1135
+165
+1373
+342
 Waiting
 time
 waiting cars
@@ -830,10 +877,10 @@ NIL
 1
 
 PLOT
-990
-405
-1190
-555
+995
+395
+1315
+545
 Current Intersection Traffic Density
 Time
 Density
@@ -848,6 +895,61 @@ PENS
 "Overall" 1.0 0 -16777216 true "" "plot current-intersection-traffic-density-overall"
 "Southbound" 1.0 0 -10649926 true "" "plot current-intersection-traffic-density-south"
 "Eastbound" 1.0 0 -2674135 true "" "plot current-intersection-traffic-density-east"
+
+MONITOR
+980
+115
+1092
+160
+Total Traffic Input
+total-traffic-input
+17
+1
+11
+
+MONITOR
+975
+65
+1097
+110
+Total Traffic Output
+total-traffic-output
+17
+1
+11
+
+MONITOR
+965
+195
+1107
+240
+Cars Total Waiting Time
+car-total-waiting-time
+17
+1
+11
+
+MONITOR
+985
+265
+1102
+310
+Total Waiting Time
+report-total-waiting-time
+17
+1
+11
+
+MONITOR
+960
+335
+1127
+380
+Average Total Waiting Time
+average-total-waiting-time
+4
+1
+11
 
 @#$#@#$#@
 ## WHAT IS IT?
