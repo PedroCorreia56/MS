@@ -182,19 +182,17 @@ to adaptive-adjustment ; adjust the lights based on the traffic density
   ask intersections [
     let south-density intersection-traffic-density-south self
     let east-density intersection-traffic-density-east self
-    print (word "For intersection at x: " my-col " y: " my-row)
-    print (word "South density: " south-density " East density: " east-density)
+    ;print (word "For intersection at x: " my-col " y: " my-row)
+    ;print (word "South density: " south-density " East density: " east-density)
     if south-density > east-density [
-      print "South density is higher"
       let east-light one-of lights-on patch-at -1 0
-      if east-light != nobody and [color] of east-light = red and [color] of east-light = yellow [
+      if east-light != nobody and ([color] of east-light = green) [
         ask east-light [ set color yellow ]
       ]
     ]
     if south-density < east-density [
-      print "East density is higher"
       let south-light one-of lights-on patch-at 0 1
-      if south-light != nobody and [color] of south-light = red and [color] of south-light = yellow [
+      if south-light != nobody and ([color] of south-light = green) [
         ask south-light [ set color yellow ]
       ]
     ]
