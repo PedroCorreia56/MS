@@ -158,7 +158,9 @@ to go
     check-priority-vehicles
   ]
 
-
+  if adaptive? [
+    adaptive-adjustment
+  ]
 
   ;ask cars[print (word "X: " pxcor " Y: " pycor)]
   ; Display input/output for each light
@@ -174,6 +176,29 @@ to go
     change-to-red
   ]
   tick
+end
+
+to adaptive-adjustment ; adjust the lights based on the traffic density
+  ask intersections [
+    let south-density intersection-traffic-density-south self
+    let east-density intersection-traffic-density-east self
+    print (word "For intersection at x: " my-col " y: " my-row)
+    print (word "South density: " south-density " East density: " east-density)
+    if south-density > east-density [
+      print "South density is higher"
+      let east-light one-of lights-on patch-at -1 0
+      if east-light != nobody and [color] of east-light = red and [color] of east-light = yellow [
+        ask east-light [ set color yellow ]
+      ]
+    ]
+    if south-density < east-density [
+      print "East density is higher"
+      let south-light one-of lights-on patch-at 0 1
+      if south-light != nobody and [color] of south-light = red and [color] of south-light = yellow [
+        ask south-light [ set color yellow ]
+      ]
+    ]
+  ]
 end
 
 to spawn-car-on-road [ freq h direction ]
@@ -559,6 +584,30 @@ to-report current-intersection-traffic-input-east
   report temp-input
 end
 
+to-report intersection-traffic-density-south [intersection-patch]
+  if intersection-patch = nobody [ report 0 ]  ;; Handle the case where no intersection is selected
+
+  let temp-density 0
+  ask intersection-patch [
+    let nearby-lights lights in-radius 1 ; select lights within 1 block
+    let current-light one-of nearby-lights with [who mod 2 = 1] ; find any green light in the radius
+    set temp-density ( [traffic-input] of current-light - [traffic-output] of current-light )
+  ]
+  report temp-density
+end
+
+to-report intersection-traffic-density-east [intersection-patch]
+  if intersection-patch = nobody [ report 0 ]  ;; Handle the case where no intersection is selected
+
+  let temp-density 0
+  ask intersection-patch [
+    let nearby-lights lights in-radius 1 ; select lights within 1 block
+    let current-light one-of nearby-lights with [who mod 2 = 0] ; find any green light in the radius
+    set temp-density ( [traffic-input] of current-light - [traffic-output] of current-light )
+  ]
+  report temp-density
+end
+
 to-report current-intersection-traffic-density-south
   if current-intersection = nobody [ report 0 ]  ;; Handle the case where no intersection is selected
 
@@ -747,9 +796,9 @@ NIL
 
 SLIDER
 10
-310
+390
 171
-343
+423
 green-length
 green-length
 1
@@ -762,9 +811,9 @@ HORIZONTAL
 
 SLIDER
 10
-116
+196
 171
-149
+229
 speed-limit
 speed-limit
 1
@@ -777,9 +826,9 @@ HORIZONTAL
 
 SLIDER
 10
-159
+239
 171
-192
+272
 max-accel
 max-accel
 1
@@ -792,9 +841,9 @@ HORIZONTAL
 
 SLIDER
 10
-192
+272
 171
-225
+305
 max-brake
 max-brake
 1
@@ -807,9 +856,9 @@ HORIZONTAL
 
 SLIDER
 10
-234
+314
 171
-267
+347
 freq-north
 freq-north
 0
@@ -822,9 +871,9 @@ HORIZONTAL
 
 SLIDER
 10
-267
+347
 171
-300
+380
 freq-west
 freq-west
 0
@@ -848,9 +897,9 @@ auto?
 
 SLIDER
 10
-343
+423
 171
-376
+456
 yellow-length
 yellow-length
 0
@@ -1041,12 +1090,23 @@ average-total-waiting-time
 11
 
 SWITCH
-105
-65
-267
-98
+15
+95
+177
+128
 allow-priority?
 allow-priority?
+1
+1
+-1000
+
+SWITCH
+15
+125
+132
+158
+adaptive?
+adaptive?
 1
 1
 -1000
