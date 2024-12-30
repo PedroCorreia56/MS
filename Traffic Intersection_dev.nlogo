@@ -148,14 +148,15 @@ end
 ;;;;;;;;;;;;;;;;;;;;;;
 
 to go
-
-  check-priority-vehicles
-
   ask cars [ move ]
 
   check-for-collisions
   spawn-car-on-road freq-north 180 "north"
-  spawn-car-on-road freq-east 90 "east"
+  spawn-car-on-road freq-west 90 "west"
+
+  if allow-priority? [
+    check-priority-vehicles
+  ]
 
 
 
@@ -183,7 +184,7 @@ to spawn-car-on-road [ freq h direction ]
     if direction = "north" [
       set candidate-patch one-of roads with [ pycor = max-pycor ]  ;; Top row of roads
     ]
-    if direction = "east" [
+    if direction = "west" [
       set candidate-patch one-of roads with [ pxcor = min-pxcor ]  ;; Right column of roads
     ]
 
@@ -328,10 +329,38 @@ to-report is-blocked? [ target-patch ] ; turtle reporter
       target-patch != patch-here)
 end
 
+to-report traffic-light-affecting
+  ;; Reports the light affecting the current vehicle (self)
+  let relevant-light nobody
+  let target-patch patch-ahead 1
+
+  ;; Loop through patches in the direction of travel to find a light
+  while [target-patch != nobody and relevant-light = nobody] [
+    if any? lights-on target-patch [
+      set relevant-light one-of lights-on target-patch
+    ]
+    set target-patch patch-ahead (distance target-patch + 1)
+  ]
+
+  report relevant-light
+end
+
 
 ;; To check if a priority vehicle is in the queue for the given traffic light
 to-report priority-vehicle-waiting?
-  let is-priority-waiting any? (cars in-radius 10)  with [priority?]
+  let is-priority-waiting false
+
+  ask cars with [priority? and speed = 0] [
+    ; Car aligned with any northbound light
+    if any? patches with [pxcor = [xcor] of myself and pycor < [ycor] of myself] [
+      set is-priority-waiting true
+    ]
+
+    ; Car aligned with any westbound light
+    if any? patches with [pycor = [ycor] of myself and pxcor > [xcor] of myself] [
+      set is-priority-waiting true
+    ]
+  ]
 
   if is-priority-waiting [
     print "Priority vehicle waiting!"
@@ -343,15 +372,73 @@ end
 
 ;; Change color to green asap
 to check-priority-vehicles
+
   ask lights [
-    if priority-vehicle-waiting? [
-      if color != green [
-        set color green
-        ask other lights-on neighbors [ set color red ]
+    let priority-vehicle-detected false
+
+;; Check all cars to see if they are affected by this light
+    ask cars [
+      let affecting-light traffic-light-affecting
+      if affecting-light = myself and priority? [ ;; only for prioritary
+        set priority-vehicle-detected true
+      ]
+
+    ]
+
+if priority-vehicle-detected and color != green [
+      print (word "Priority vehicle detected at light " who ". Changing to green.")
+      set color green
+
+       ;; Turn intersecting lights red
+      ask lights-on neighbors [
+        if color != red [
+          print (word "Setting neighboring light " who " to red.")
+          set color red
+        ]
       ]
     ]
   ]
+
 end
+
+
+to update-lights-for-priority
+  let priority-vehicle one-of cars with [priority?] ; assuming red cars are priority vehicles
+
+ if priority-vehicle != nobody [
+    let vehicle-heading [heading] of priority-vehicle  ;; Get the heading of the priority vehicle
+    let vehicle-pxcor [pxcor] of priority-vehicle     ;; Get the pxcor of the priority vehicle
+    let vehicle-pycor [pycor] of priority-vehicle     ;; Get the pycor of the priority vehicle
+
+    print (word "Priority vehicle detected with heading: " vehicle-heading)
+
+    ; Update lights based on the heading
+    if vehicle-heading = 180 [  ;; Vehicle is heading north
+      ask lights with [pxcor > vehicle-pxcor] [set color green]  ;; Turn lights green on the right
+      ask lights with [pxcor < vehicle-pxcor] [set color red]    ;; Turn lights red on the left
+    ]
+    ; Add other directional handling if necessary
+  ]
+end
+
+
+to-report has-priority-vehicles
+  let priority-vehicle-detected false
+
+  ask lights [
+    ; Check all cars to see if they are affected by this light
+    ask cars [
+      let affecting-light traffic-light-affecting
+      if affecting-light = myself and priority? [ ;; only for priority vehicles
+        set priority-vehicle-detected true
+      ]
+    ]
+  ]
+
+  report priority-vehicle-detected  ;; return true or false
+end
+
+
 
 
 to check-for-collisions
@@ -390,8 +477,10 @@ end
 
 to change-to-red
   ask lights with [ color = yellow ] [
-    let nearest-light min-one-of lights with [ color = red ] [ distance myself ]
-    ask nearest-light [ set color green ]
+    ; change the light neighbors with red color to green
+    ask neighbors [
+      ask lights-here with [ color = red ] [ set color green ]
+    ]
     set color red
     ; ask other lights [ set color green ]
     set ticks-at-last-change ticks
@@ -736,8 +825,8 @@ SLIDER
 267
 171
 300
-freq-east
-freq-east
+freq-west
+freq-west
 0
 100
 100.0
@@ -788,7 +877,7 @@ MONITOR
 69
 1243
 114
-waiting-eastbound
+waiting-westbound
 count cars with [ heading = 90 and speed = 0 ]
 0
 1
@@ -822,7 +911,7 @@ true
 "" ""
 PENS
 "overall" 1.0 0 -16777216 true "" "plot count cars with [ speed = 0 ]"
-"eastbound" 1.0 0 -13345367 true "" "plot count cars with [ heading = 90 and speed = 0 ]"
+"westbound" 1.0 0 -13345367 true "" "plot count cars with [ heading = 90 and speed = 0 ]"
 "northbound" 1.0 0 -2674135 true "" "plot count cars with [ heading = 0 and speed = 0 ]"
 
 BUTTON
@@ -951,6 +1040,17 @@ average-total-waiting-time
 1
 11
 
+SWITCH
+105
+65
+267
+98
+allow-priority?
+allow-priority?
+1
+1
+-1000
+
 @#$#@#$#@
 ## WHAT IS IT?
 
@@ -974,13 +1074,13 @@ The rules for each car are:
 
 WAIT-TIME-OVERALL shows how many cars are waiting during the given clock tick.
 
-WAIT-TIME-EASTBOUND shows how many eastbound cars are waiting during the given clock tick.
+WAIT-TIME-westBOUND shows how many westbound cars are waiting during the given clock tick.
 
 WAIT-TIME-NORTHBOUND shows how many northbound cars are waiting during the given clock tick.
 
 CLOCK shows how many ticks have elapsed.
 
-Use the FREQ-EAST slider to select how often new eastbound cars travel on the road.
+Use the FREQ-west slider to select how often new westbound cars travel on the road.
 
 Use the FREQ-NORTH slider to select how often new northbound cars travel on the road.
 
@@ -1020,7 +1120,7 @@ Compare your predicted results with the actual results.
 
 - What assumptions that you made need to be revised?
 
-Try different numbers of eastbound cars while keeping all other slider values the same.
+Try different numbers of westbound cars while keeping all other slider values the same.
 
 Try different numbers of northbound cars while keeping all other slider values the same.
 
@@ -1032,7 +1132,7 @@ Try different values of GREEN-LENGTH and YELLOW-LENGTH while keeping all other s
 
 For all of the above cases, consider the following:
 
-- What happens to the waiting time of eastbound cars?
+- What happens to the waiting time of westbound cars?
 
 - What happens to the waiting time of northbound cars?
 
