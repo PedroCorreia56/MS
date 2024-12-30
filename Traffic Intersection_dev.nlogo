@@ -97,7 +97,7 @@ to setup-intersections
     set my-col (pxcor + max-pxcor - floor(grid-x-inc - 1)) / grid-x-inc
     set-signal-colors
     set output-patch patch-at 0 0
-    ask output-patch [ set pcolor yellow ]
+    ;ask output-patch [ set pcolor yellow ]
     set vehicles-here 0
   ]
 end
@@ -161,7 +161,7 @@ end
 
 to go
 
-  check-priority-vehicles
+  ;check-priority-vehicles
 
   ask cars [ move ]
 
@@ -261,13 +261,14 @@ to move ; turtle procedure
       ask accidents-here [ set clear-in 5 ]
       die
     ]
+    let car-pos patch-here
 
 
     ; Update traffic and output count
     if any? lights-here [
       let current-light one-of lights-here
       ask current-light [
-        if color = green [
+        if color = green or ((color = yellow ) and (car-pos = patch-here)) [
           set traffic-output traffic-output + 1 ; Car passed
         ]
       ]
@@ -637,14 +638,24 @@ to-report get-lights
   report (list who-list patch-xcord-list patch-ycord-list traffic-input-list traffic-output-list cars-waiting-time-list avg-waiting-time-list)
 end
 
-; tá mal mudar 
+; tá mal mudar
 to-report get-cars
   report cars
 end
 
 ; Tá mal mudar
-to-report get-intersections
-  report intersections
+to-report get-intersections-density
+
+  let vehicles-here-list []
+  let x-cord-list []
+  let y-cord-list []
+  ask intersections[
+
+    set vehicles-here-list lput ([vehicles-here] of self) vehicles-here-list
+    set x-cord-list lput ([pxcor] of self) x-cord-list
+    set y-cord-list lput ([pycor] of self) y-cord-list
+  ]
+  report (list x-cord-list y-cord-list vehicles-here-list)
 end
 ; Copyright 1998 Uri Wilensky.
 ; See Info tab for full copyright and license.
