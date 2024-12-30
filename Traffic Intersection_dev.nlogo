@@ -57,7 +57,7 @@ to setup-globals
   set ticks-at-last-change 0
   set grid-x-inc world-width / grid-size-x
   set grid-y-inc world-height / grid-size-y
-  set non-priority-color  [blue green yellow orange] 
+  set non-priority-color  [blue green yellow orange]
 end
 
 to setup-patches
@@ -137,7 +137,9 @@ to go
   spawn-car-on-road freq-north 180 "north"
   spawn-car-on-road freq-east 90 "east"
 
-  check-priority-vehicles
+  if allow-priority? [
+    check-priority-vehicles
+  ]
 
   ; Display input/output for each light
   ;ask lights [
@@ -172,9 +174,9 @@ to spawn-car-on-road [ freq h direction ]
         set heading h
         set color one-of non-priority-color
         adjust-speed
-        set priority? random-float 100 < 50  ;; 2% chance to be a priority vehicle 
-        if priority? and direction != "north" [ stop ] 
-        if priority? [ 
+        set priority? random-float 100 < 50  ;; 2% chance to be a priority vehicle
+        if priority? and direction != "north" [ stop ]
+        if priority? [
           set color red
           print "Priority vehicle spawned!"
         ]      ;; A car with priority is red
@@ -287,7 +289,7 @@ to-report priority-vehicle-waiting?
     if any? patches with [pxcor = [xcor] of myself and pycor < [ycor] of myself] [
       set is-priority-waiting true
     ]
-    
+
     ; Check if the car is aligned with any westbound light
     if any? patches with [pycor = [ycor] of myself and pxcor > [xcor] of myself] [
       set is-priority-waiting true
@@ -297,7 +299,7 @@ to-report priority-vehicle-waiting?
   if is-priority-waiting [
     print "Priority vehicle waiting!"
   ]
-  
+
   report is-priority-waiting
 end
 
@@ -307,7 +309,7 @@ to check-priority-vehicles
   ask lights [
     if priority-vehicle-waiting? [
       if color != green [
-        ask other lights-on neighbors [ 
+        ask other lights-on neighbors [
           set color yellow
           print "Priority vehicle detected! Changing light to yellow."
         ]
@@ -741,6 +743,17 @@ NIL
 NIL
 NIL
 1
+
+SWITCH
+105
+65
+267
+98
+allow-priority?
+allow-priority?
+1
+1
+-1000
 
 @#$#@#$#@
 ## WHAT IS IT?
