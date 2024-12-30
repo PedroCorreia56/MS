@@ -8,6 +8,11 @@ globals [
   roads
   non-priority-color
   total-waiting-time
+
+  total-priority-waiting-time   ;; Sum of waiting times for priority vehicles
+  average-priority-waiting-time ;; Average waiting time for priority vehicles
+  total-priority-vehicles  ;; Global variable to store total number of priority vehicles ever created
+
 ]
 
 breed [ lights light ]
@@ -63,6 +68,8 @@ to setup-globals
   set grid-y-inc world-height / grid-size-y
   set non-priority-color  [blue green yellow orange]
   set total-waiting-time 0
+  set total-priority-waiting-time 0
+  set total-priority-vehicles 0
 end
 
 to setup-patches
@@ -197,8 +204,10 @@ to spawn-car-on-road [ freq h direction ]
         set waiting-time 0
         adjust-speed
         set priority? random-float 100 < 50  ;; 2% chance to be a priority vehicle
-        if priority? and direction != "north" [ stop ]
-        if priority? [ set color red ]      ;; A car with priority is red
+        if priority? [ set color red ] ;; A car with priority is red
+        if priority? [  ;; If the turtle has priority, increase the global count
+            set total-priority-vehicles total-priority-vehicles + 1
+       ]
       ]
     ]
   ]
@@ -248,10 +257,19 @@ to move ; turtle procedure
     ]
   ]
 
+
+
   if speed = 0 [
       set waiting-time waiting-time + 1
       set total-waiting-time total-waiting-time + 1
+
+    if priority?[
+      set total-priority-waiting-time total-priority-waiting-time + 1
+    ]
+
+
   ]
+
 
   let car-x pxcor
   let car-y pycor
@@ -334,13 +352,18 @@ to-report traffic-light-affecting
   let relevant-light nobody
   let target-patch patch-ahead 1
 
-  ;; Loop through patches in the direction of travel to find a light
-  while [target-patch != nobody and relevant-light = nobody] [
-    if any? lights-on target-patch [
-      set relevant-light one-of lights-on target-patch
-    ]
-    set target-patch patch-ahead (distance target-patch + 1)
+  ;; If the vehicle is already at a traffic light
+  ifelse any? lights-on patch-here [
+    set relevant-light one-of lights-on patch-here
   ]
+  [  ;; Loop through patches in the direction of travel to find a light
+    while [target-patch != nobody and relevant-light = nobody] [
+      if any? lights-on target-patch [
+        set relevant-light one-of lights-on target-patch
+      ]
+      set target-patch patch-ahead (distance target-patch + 1)
+  ]
+]
 
   report relevant-light
 end
@@ -633,6 +656,23 @@ end
 to-report average-total-waiting-time
   report total-waiting-time / total-traffic-input
 end
+
+
+
+to update-priority-waiting-time
+  ;; Calculate the average waiting time for priority vehicles
+  ifelse total-priority-vehicles > 0 [
+    set average-priority-waiting-time total-priority-waiting-time / total-priority-vehicles
+  ]
+  [
+    set average-priority-waiting-time 0  ;; No priority vehicles, so average is 0
+  ]
+end
+
+to-report report-average-priority-vehicles
+  report total-priority-waiting-time / total-priority-vehicles
+end
+
 
 ; Copyright 1998 Uri Wilensky.
 ; See Info tab for full copyright and license.
@@ -1050,6 +1090,39 @@ allow-priority?
 1
 1
 -1000
+
+MONITOR
+1260
+85
+1477
+130
+Avg Waiting Time Priority Vehicles
+report-average-priority-vehicles
+17
+1
+11
+
+MONITOR
+1260
+30
+1452
+75
+Total Priority Vehicles
+total-priority-vehicles
+17
+1
+11
+
+MONITOR
+1560
+155
+1732
+200
+NIL
+total-priority-waiting-time
+17
+1
+11
 
 @#$#@#$#@
 ## WHAT IS IT?
