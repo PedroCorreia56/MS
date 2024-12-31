@@ -20,6 +20,8 @@ lights-own [
   traffic-input          ; number of cars arriving at this light
   traffic-output         ; number of cars passing through this light
   input-patch            ; the patch where the cars are coming from
+  cars-waiting-time      ; how many ticks the cars have been waiting
+  avg-waiting-time       ; average waiting time of cars
 ]
 
 breed [ accidents accident ]
@@ -41,6 +43,7 @@ patches-own [
   my-row
   my-col
   output-patch
+  vehicles-here
 ]
 
 ;;;;;;;;;;;;;;;;;;;;
@@ -101,7 +104,8 @@ to setup-intersections
     set my-col (pxcor + max-pxcor - floor(grid-x-inc - 1)) / grid-x-inc
     set-signal-colors
     set output-patch patch-at 0 0
-    ask output-patch [ set pcolor yellow ]
+    ;ask output-patch [ set pcolor yellow ]
+    set vehicles-here 0
   ]
 end
 
@@ -117,6 +121,8 @@ to set-signal-colors
         set traffic-output 0
         set input-patch patch-at x-dist 0
         ask input-patch [ set pcolor blue ]
+        set cars-waiting-time 0
+        set avg-waiting-time 0
       ]
     ]
     ask patch-at 0 1 [
@@ -126,6 +132,8 @@ to set-signal-colors
         set traffic-output 0
         set input-patch patch-at 0 y-dist
         ask input-patch [ set pcolor blue ]
+        set cars-waiting-time 0
+        set avg-waiting-time 0
       ]
     ]
   ] [
@@ -136,6 +144,8 @@ to set-signal-colors
         set traffic-output 0
         set input-patch patch-at x-dist 0
         ask input-patch [ set pcolor blue ]
+        set cars-waiting-time 0
+        set avg-waiting-time 0
       ]
     ]
     ask patch-at 0 1 [
@@ -145,6 +155,8 @@ to set-signal-colors
         set traffic-output 0
         set input-patch patch-at 0 y-dist
         ask input-patch [ set pcolor blue ]
+        set cars-waiting-time 0
+        set avg-waiting-time 0
       ]
     ]
   ]
@@ -173,7 +185,22 @@ to go
   ; Display input/output for each light
   ask lights [
     set label (word "In: " traffic-input " Out: " traffic-output)
+    if (traffic-input > 0) [
+      set avg-waiting-time cars-waiting-time / traffic-input
+    ]
   ]
+
+  ask intersections[
+
+    let nearby-lights lights in-radius 1
+
+    let temp-traffic-density 0
+    ask nearby-lights [
+      set temp-traffic-density (temp-traffic-density + [traffic-input] of self - [traffic-output] of self)
+    ]
+    set vehicles-here temp-traffic-density
+  ]
+
 
   ; Handle light changes
   if auto? and elapsed? green-length [
@@ -260,6 +287,18 @@ end
 to move ; turtle procedure
   adjust-speed
   repeat speed [ ; move ahead the correct amount
+
+    let car-pos patch-here
+    ; Update traffic and output count
+    if any? lights-here [
+      let current-light one-of lights-here
+      ask current-light [
+        ;if color = green or ((color = yellow ) and (car-pos = patch-here)) [
+          set traffic-output traffic-output + 1 ; Car passed
+        ;]
+      ]
+    ]
+
     fd 1
     if not can-move? 1 [ die ] ; die when I reach the end of the world
     if any? accidents-here [
@@ -269,15 +308,8 @@ to move ; turtle procedure
     ]
 
 
-    ; Update traffic and output count
-    if any? lights-here [
-      let current-light one-of lights-here
-      ask current-light [
-        if color = green [
-          set traffic-output traffic-output + 1 ; Car passed
-        ]
-      ]
-    ]
+
+
   ]
 
 
@@ -297,6 +329,7 @@ to move ; turtle procedure
   let car-x pxcor
   let car-y pycor
   let car-last-light last-light
+  let car-speed speed
   ; Update traffic input
   ; Check if the car is on a light and if it's not the same light as the last one
     ask lights [
@@ -311,6 +344,10 @@ to move ; turtle procedure
           set traffic-input traffic-input + 1
           set car-last-light self
         ]
+      ]
+      if (car-last-light = self ) and (car-speed = 0) [
+        ; if the car is on the same light as the last one, update the last-light-waiting variable
+          set cars-waiting-time cars-waiting-time + 1
       ]
     ]
     set last-light car-last-light
@@ -653,6 +690,7 @@ to-report current-intersection-traffic-density-east
   report temp-density
 end
 
+;; Talvez mudar para a variavel que guarda o total de veiculos na intersecao
 to-report current-intersection-traffic-density-overall
   if current-intersection = nobody [ report 0 ]  ;; Handle the case where no intersection is selected
 
@@ -704,6 +742,84 @@ to-report average-total-waiting-time
   report total-waiting-time / total-traffic-input
 end
 
+;; Basicamente Igual à current-intersection-traffic-density-overall
+to-report current-intersection-vehicles
+  if current-intersection = nobody [ report 0 ]  ;; Handle the case where no intersection is selected
+
+  let temp-vehicles 0
+  ask current-intersection [
+    set temp-vehicles vehicles-here
+  ]
+  report temp-vehicles
+end
+
+to-report current-intersection-avg-waiting-time-east
+  if current-intersection = nobody [ report 0 ]  ;; Handle the case where no intersection is selected
+
+  let temp-waiting 0
+  ask current-intersection [
+    let nearby-lights lights in-radius 1 ; select lights within 1 block
+    let current-light one-of nearby-lights with [who mod 2 = 0] ; find any green light in the radius
+    set temp-waiting ( [avg-waiting-time] of current-light )
+  ]
+  report temp-waiting
+end
+
+to-report current-intersection-avg-waiting-time-south
+  if current-intersection = nobody [ report 0 ]  ;; Handle the case where no intersection is selected
+
+  let temp-waiting 0
+  ask current-intersection [
+    let nearby-lights lights in-radius 1 ; select lights within 1 block
+    let current-light one-of nearby-lights with [who mod 2 = 1] ; find any green light in the radius
+    set temp-waiting ( [avg-waiting-time] of current-light )
+  ]
+  report temp-waiting
+end
+
+to-report get-lights
+
+  let who-list []
+  let traffic-input-list []
+  let traffic-output-list []
+  let cars-waiting-time-list []
+  let avg-waiting-time-list []
+  let patch-xcord-list []
+  let patch-ycord-list []
+  ask lights[
+    set who-list lput ([who] of self) who-list
+    set traffic-input-list lput ([traffic-input] of self) traffic-input-list
+    set traffic-output-list lput ([traffic-output] of self) traffic-output-list
+    set cars-waiting-time-list lput ([cars-waiting-time]) of self cars-waiting-time-list
+    set avg-waiting-time-list lput ([avg-waiting-time]) of self avg-waiting-time-list
+    set patch-xcord-list lput ([xcor] of self) patch-xcord-list
+    set patch-ycord-list lput ([ycor] of self) patch-ycord-list
+  ]
+
+
+
+  report (list who-list patch-xcord-list patch-ycord-list traffic-input-list traffic-output-list cars-waiting-time-list avg-waiting-time-list)
+end
+
+; tá mal mudar
+to-report get-cars
+  report cars
+end
+
+; Tá mal mudar
+to-report get-intersections-density
+
+  let vehicles-here-list []
+  let x-cord-list []
+  let y-cord-list []
+  ask intersections[
+
+    set vehicles-here-list lput ([vehicles-here] of self) vehicles-here-list
+    set x-cord-list lput ([pxcor] of self) x-cord-list
+    set y-cord-list lput ([pycor] of self) y-cord-list
+  ]
+  report (list x-cord-list y-cord-list vehicles-here-list)
+end
 
 
 to update-priority-waiting-time
@@ -1096,9 +1212,9 @@ total-traffic-output
 
 MONITOR
 965
-195
+180
 1107
-240
+225
 Cars Total Waiting Time
 car-total-waiting-time
 17
@@ -1106,10 +1222,10 @@ car-total-waiting-time
 11
 
 MONITOR
-985
-265
-1102
-310
+965
+225
+1082
+270
 Total Waiting Time
 report-total-waiting-time
 17
@@ -1117,10 +1233,10 @@ report-total-waiting-time
 11
 
 MONITOR
-960
-335
-1127
-380
+965
+270
+1132
+315
 Average Total Waiting Time
 average-total-waiting-time
 4

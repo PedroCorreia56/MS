@@ -2,65 +2,58 @@ import pynetlogo
 import time
 # a linha abaixo é para linux
 import os 
-
+import pandas as pd
+import matplotlib.pyplot as plt
+import csv
 # Initialize NetLogo connection with GUI
 # decomentar esta linha para windows
 # netlogo = pynetlogo.NetLogoLink(gui=True)
 
 # a linha abaixo é para linux
-netlogo = pynetlogo.NetLogoLink(gui=True, netlogo_home='/home/mariana-solange/Downloads/NetLogo-6.4.0-64' )
+netlogo = pynetlogo.NetLogoLink(gui=True, netlogo_home='C:/Program Files/NetLogo 6.4.0')
 
 # Load the NetLogo model
-netlogo.load_model('Traffic_Intersection_teste.nlogo')
+netlogo.load_model('Traffic Intersection_dev.nlogo')
 
 # Add a small delay
 time.sleep(1)
 
-# Set up NetLogo
-try:
-    netlogo.command('setup')  # This runs the setup procedure in NetLogo
-    print("Setup successful")
-except Exception as e:
-    print(f"Error during setup: {e}")
-    netlogo.kill_workspace()
-    exit(1)
-
-def update_lights(new_light_settings,traffic_data):
-    # This function determines the new light settings based on the traffic data
-    # We're using NetLogo's logic here, but you could implement your own if desired
-
-    print("Traffic data:", traffic_data)
-    
-    # Change the corresponding light settings based on the traffic data
-    # For example, if the traffic is high, set the lights to red
-    # You can implement your own logic here
-    if(traffic_data[0]>traffic_data[1]):
-        new_light_settings[0]=1
-        new_light_settings[1]=2
-    elif(traffic_data[0]<traffic_data[1]):
-        print("entrou")
-        new_light_settings[0]=2
-        new_light_settings[1]=1
-    
-    return new_light_settings
+# Path to your NetLogo installation
+netlogo_home = "/path/to/netlogo"
 
 
-# Main simulation loop
-for tick in range(1000):  # Run for 1000 ticks
-    # Step 1: Get the current traffic data from NetLogo
-    traffic_data = netlogo.report('get-all-traffic-data')
-    
-    # Step 2: Determine the new light settings based on traffic data
-    # We're using NetLogo's logic here, but you could implement your own if desired
-    new_light_settings = netlogo.report('python:get-light-settings []')
-    
-    new_light_settings=update_lights(new_light_settings,traffic_data)
-    # Step 3: Send the new light settings to NetLogo
-    netlogo.command(f'update-lights {new_light_settings}')
-    
-    # Step 4: Advance the NetLogo simulation by one tick
-    netlogo.command('go')
+# Run setup
+netlogo.command("setup")  # Replace 'setup' with your model's initialization procedure
 
-    # Optional: Add a pause between ticks if needed
-    time.sleep(0.1)
+# Define the number of simulation steps before calling the function
+X = 100  # Replace with your desired time steps
 
+# Advance the model for X time steps
+for _ in range(X):
+    netlogo.command("go")  # Replace 'go' with your model's step procedure
+
+# Call the 'get-lights' function after X steps
+lights_data = netlogo.report("get-lights")
+
+print(lights_data)
+# Convert the result to a pandas DataFrame for easier manipulation
+import pandas as pd
+
+    # Define the column names (header)
+columns = ["who", "traffic-input", "traffic-output", "cars-waiting-time", "avg-waiting-time"]
+
+# Transpose the data to create columns from rows
+transposed_data = list(zip(*lights_data))  # This will transpose the list of lists
+
+# Create a DataFrame from the transposed data
+df = pd.DataFrame(transposed_data, columns=columns)
+
+# Write the DataFrame to a xlxs file
+df.to_excel("lights_data.xlsx", index=False)
+
+
+""" 
+# Print and plot the data (optional)
+print(df)
+df.plot(kind="bar", figsize=(10, 6))
+ """
