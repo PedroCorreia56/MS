@@ -8,6 +8,11 @@ globals [
   roads
   non-priority-color
   total-waiting-time
+
+  total-priority-waiting-time   ;; Sum of waiting times for priority vehicles
+  average-priority-waiting-time ;; Average waiting time for priority vehicles
+  total-priority-vehicles  ;; Global variable to store total number of priority vehicles ever created
+
 ]
 
 breed [ lights light ]
@@ -66,6 +71,8 @@ to setup-globals
   set grid-y-inc world-height / grid-size-y
   set non-priority-color  [blue green yellow orange]
   set total-waiting-time 0
+  set total-priority-waiting-time 0
+  set total-priority-vehicles 0
 end
 
 to setup-patches
@@ -160,16 +167,19 @@ end
 ;;;;;;;;;;;;;;;;;;;;;;
 
 to go
-
-  ;check-priority-vehicles
-
   ask cars [ move ]
 
   check-for-collisions
   spawn-car-on-road freq-north 180 "north"
-  spawn-car-on-road freq-east 90 "east"
+  spawn-car-on-road freq-west 90 "west"
 
+  if allow-priority? [
+    check-priority-vehicles
+  ]
 
+  if adaptive? [
+    adaptive-adjustment
+  ]
 
   ;ask cars[print (word "X: " pxcor " Y: " pycor)]
   ; Display input/output for each light
@@ -202,6 +212,27 @@ to go
   tick
 end
 
+to adaptive-adjustment ; adjust the lights based on the traffic density
+  ask intersections [
+    let south-density intersection-traffic-density-south self
+    let east-density intersection-traffic-density-east self
+    ;print (word "For intersection at x: " my-col " y: " my-row)
+    ;print (word "South density: " south-density " East density: " east-density)
+    if south-density > east-density [
+      let east-light one-of lights-on patch-at -1 0
+      if east-light != nobody and ([color] of east-light = green) [
+        ask east-light [ set color yellow ]
+      ]
+    ]
+    if south-density < east-density [
+      let south-light one-of lights-on patch-at 0 1
+      if south-light != nobody and ([color] of south-light = green) [
+        ask south-light [ set color yellow ]
+      ]
+    ]
+  ]
+end
+
 to spawn-car-on-road [ freq h direction ]
   ;; Choose a random road patch in the desired direction to spawn cars
   if random-float 100 < freq [
@@ -210,7 +241,7 @@ to spawn-car-on-road [ freq h direction ]
     if direction = "north" [
       set candidate-patch one-of roads with [ pycor = max-pycor ]  ;; Top row of roads
     ]
-    if direction = "east" [
+    if direction = "west" [
       set candidate-patch one-of roads with [ pxcor = min-pxcor ]  ;; Right column of roads
     ]
 
@@ -223,8 +254,10 @@ to spawn-car-on-road [ freq h direction ]
         set waiting-time 0
         adjust-speed
         set priority? random-float 100 < 50  ;; 2% chance to be a priority vehicle
-        if priority? and direction != "north" [ stop ]
-        if priority? [ set color red ]      ;; A car with priority is red
+        if priority? [ set color red ] ;; A car with priority is red
+        if priority? [  ;; If the turtle has priority, increase the global count
+            set total-priority-vehicles total-priority-vehicles + 1
+       ]
       ]
     ]
   ]
@@ -254,6 +287,18 @@ end
 to move ; turtle procedure
   adjust-speed
   repeat speed [ ; move ahead the correct amount
+
+    let car-pos patch-here
+    ; Update traffic and output count
+    if any? lights-here [
+      let current-light one-of lights-here
+      ask current-light [
+        ;if color = green or ((color = yellow ) and (car-pos = patch-here)) [
+          set traffic-output traffic-output + 1 ; Car passed
+        ;]
+      ]
+    ]
+
     fd 1
     if not can-move? 1 [ die ] ; die when I reach the end of the world
     if any? accidents-here [
@@ -261,24 +306,25 @@ to move ; turtle procedure
       ask accidents-here [ set clear-in 5 ]
       die
     ]
-    let car-pos patch-here
 
 
-    ; Update traffic and output count
-    if any? lights-here [
-      let current-light one-of lights-here
-      ask current-light [
-        if color = green or ((color = yellow ) and (car-pos = patch-here)) [
-          set traffic-output traffic-output + 1 ; Car passed
-        ]
-      ]
-    ]
+
+
   ]
+
+
 
   if speed = 0 [
       set waiting-time waiting-time + 1
       set total-waiting-time total-waiting-time + 1
+
+    if priority?[
+      set total-priority-waiting-time total-priority-waiting-time + 1
+    ]
+
+
   ]
+
 
   let car-x pxcor
   let car-y pycor
@@ -361,10 +407,43 @@ to-report is-blocked? [ target-patch ] ; turtle reporter
       target-patch != patch-here)
 end
 
+to-report traffic-light-affecting
+  ;; Reports the light affecting the current vehicle (self)
+  let relevant-light nobody
+  let target-patch patch-ahead 1
+
+  ;; If the vehicle is already at a traffic light
+  ifelse any? lights-on patch-here [
+    set relevant-light one-of lights-on patch-here
+  ]
+  [  ;; Loop through patches in the direction of travel to find a light
+    while [target-patch != nobody and relevant-light = nobody] [
+      if any? lights-on target-patch [
+        set relevant-light one-of lights-on target-patch
+      ]
+      set target-patch patch-ahead (distance target-patch + 1)
+  ]
+]
+
+  report relevant-light
+end
+
 
 ;; To check if a priority vehicle is in the queue for the given traffic light
 to-report priority-vehicle-waiting?
-  let is-priority-waiting any? (cars in-radius 10)  with [priority?]
+  let is-priority-waiting false
+
+  ask cars with [priority? and speed = 0] [
+    ; Car aligned with any northbound light
+    if any? patches with [pxcor = [xcor] of myself and pycor < [ycor] of myself] [
+      set is-priority-waiting true
+    ]
+
+    ; Car aligned with any westbound light
+    if any? patches with [pycor = [ycor] of myself and pxcor > [xcor] of myself] [
+      set is-priority-waiting true
+    ]
+  ]
 
   if is-priority-waiting [
     print "Priority vehicle waiting!"
@@ -376,15 +455,73 @@ end
 
 ;; Change color to green asap
 to check-priority-vehicles
+
   ask lights [
-    if priority-vehicle-waiting? [
-      if color != green [
-        set color green
-        ask other lights-on neighbors [ set color red ]
+    let priority-vehicle-detected false
+
+;; Check all cars to see if they are affected by this light
+    ask cars [
+      let affecting-light traffic-light-affecting
+      if affecting-light = myself and priority? [ ;; only for prioritary
+        set priority-vehicle-detected true
+      ]
+
+    ]
+
+if priority-vehicle-detected and color != green [
+      print (word "Priority vehicle detected at light " who ". Changing to green.")
+      set color green
+
+       ;; Turn intersecting lights red
+      ask lights-on neighbors [
+        if color != red [
+          print (word "Setting neighboring light " who " to red.")
+          set color red
+        ]
       ]
     ]
   ]
+
 end
+
+
+to update-lights-for-priority
+  let priority-vehicle one-of cars with [priority?] ; assuming red cars are priority vehicles
+
+ if priority-vehicle != nobody [
+    let vehicle-heading [heading] of priority-vehicle  ;; Get the heading of the priority vehicle
+    let vehicle-pxcor [pxcor] of priority-vehicle     ;; Get the pxcor of the priority vehicle
+    let vehicle-pycor [pycor] of priority-vehicle     ;; Get the pycor of the priority vehicle
+
+    print (word "Priority vehicle detected with heading: " vehicle-heading)
+
+    ; Update lights based on the heading
+    if vehicle-heading = 180 [  ;; Vehicle is heading north
+      ask lights with [pxcor > vehicle-pxcor] [set color green]  ;; Turn lights green on the right
+      ask lights with [pxcor < vehicle-pxcor] [set color red]    ;; Turn lights red on the left
+    ]
+    ; Add other directional handling if necessary
+  ]
+end
+
+
+to-report has-priority-vehicles
+  let priority-vehicle-detected false
+
+  ask lights [
+    ; Check all cars to see if they are affected by this light
+    ask cars [
+      let affecting-light traffic-light-affecting
+      if affecting-light = myself and priority? [ ;; only for priority vehicles
+        set priority-vehicle-detected true
+      ]
+    ]
+  ]
+
+  report priority-vehicle-detected  ;; return true or false
+end
+
+
 
 
 to check-for-collisions
@@ -423,8 +560,10 @@ end
 
 to change-to-red
   ask lights with [ color = yellow ] [
-    let nearest-light min-one-of lights with [ color = red ] [ distance myself ]
-    ask nearest-light [ set color green ]
+    ; change the light neighbors with red color to green
+    ask neighbors [
+      ask lights-here with [ color = red ] [ set color green ]
+    ]
     set color red
     ; ask other lights [ set color green ]
     set ticks-at-last-change ticks
@@ -501,6 +640,30 @@ to-report current-intersection-traffic-input-east
     set temp-input [traffic-input] of current-light
   ]
   report temp-input
+end
+
+to-report intersection-traffic-density-south [intersection-patch]
+  if intersection-patch = nobody [ report 0 ]  ;; Handle the case where no intersection is selected
+
+  let temp-density 0
+  ask intersection-patch [
+    let nearby-lights lights in-radius 1 ; select lights within 1 block
+    let current-light one-of nearby-lights with [who mod 2 = 1] ; find any green light in the radius
+    set temp-density ( [traffic-input] of current-light - [traffic-output] of current-light )
+  ]
+  report temp-density
+end
+
+to-report intersection-traffic-density-east [intersection-patch]
+  if intersection-patch = nobody [ report 0 ]  ;; Handle the case where no intersection is selected
+
+  let temp-density 0
+  ask intersection-patch [
+    let nearby-lights lights in-radius 1 ; select lights within 1 block
+    let current-light one-of nearby-lights with [who mod 2 = 0] ; find any green light in the radius
+    set temp-density ( [traffic-input] of current-light - [traffic-output] of current-light )
+  ]
+  report temp-density
 end
 
 to-report current-intersection-traffic-density-south
@@ -657,6 +820,23 @@ to-report get-intersections-density
   ]
   report (list x-cord-list y-cord-list vehicles-here-list)
 end
+
+
+to update-priority-waiting-time
+  ;; Calculate the average waiting time for priority vehicles
+  ifelse total-priority-vehicles > 0 [
+    set average-priority-waiting-time total-priority-waiting-time / total-priority-vehicles
+  ]
+  [
+    set average-priority-waiting-time 0  ;; No priority vehicles, so average is 0
+  ]
+end
+
+to-report report-average-priority-vehicles
+  report total-priority-waiting-time / total-priority-vehicles
+end
+
+
 ; Copyright 1998 Uri Wilensky.
 ; See Info tab for full copyright and license.
 @#$#@#$#@
@@ -770,9 +950,9 @@ NIL
 
 SLIDER
 10
-310
+390
 171
-343
+423
 green-length
 green-length
 1
@@ -785,9 +965,9 @@ HORIZONTAL
 
 SLIDER
 10
-116
+196
 171
-149
+229
 speed-limit
 speed-limit
 1
@@ -800,9 +980,9 @@ HORIZONTAL
 
 SLIDER
 10
-159
+239
 171
-192
+272
 max-accel
 max-accel
 1
@@ -815,9 +995,9 @@ HORIZONTAL
 
 SLIDER
 10
-192
+272
 171
-225
+305
 max-brake
 max-brake
 1
@@ -830,9 +1010,9 @@ HORIZONTAL
 
 SLIDER
 10
-234
+314
 171
-267
+347
 freq-north
 freq-north
 0
@@ -845,11 +1025,11 @@ HORIZONTAL
 
 SLIDER
 10
-267
+347
 171
-300
-freq-east
-freq-east
+380
+freq-west
+freq-west
 0
 100
 100.0
@@ -865,15 +1045,15 @@ SWITCH
 98
 auto?
 auto?
-0
+1
 1
 -1000
 
 SLIDER
 10
-343
+423
 171
-376
+456
 yellow-length
 yellow-length
 0
@@ -900,7 +1080,7 @@ MONITOR
 69
 1243
 114
-waiting-eastbound
+waiting-westbound
 count cars with [ heading = 90 and speed = 0 ]
 0
 1
@@ -934,7 +1114,7 @@ true
 "" ""
 PENS
 "overall" 1.0 0 -16777216 true "" "plot count cars with [ speed = 0 ]"
-"eastbound" 1.0 0 -13345367 true "" "plot count cars with [ heading = 90 and speed = 0 ]"
+"westbound" 1.0 0 -13345367 true "" "plot count cars with [ heading = 90 and speed = 0 ]"
 "northbound" 1.0 0 -2674135 true "" "plot count cars with [ heading = 0 and speed = 0 ]"
 
 BUTTON
@@ -1063,38 +1243,60 @@ average-total-waiting-time
 1
 11
 
+SWITCH
+15
+95
+177
+128
+allow-priority?
+allow-priority?
+1
+1
+-1000
+
 MONITOR
-965
-340
-1137
-385
-Current Intersection Vehicles
-current-intersection-vehicles
+1260
+85
+1477
+130
+Avg Waiting Time Priority Vehicles
+report-average-priority-vehicles
 17
 1
 11
 
 MONITOR
-180
-280
-400
-325
-current-intersection-avg-waiting-time-east
-current-intersection-avg-waiting-time-east
-3
+1260
+30
+1452
+75
+Total Priority Vehicles
+total-priority-vehicles
+17
 1
 11
 
 MONITOR
-180
-360
-405
-405
-current-intersection-avg-waiting-time-south
-current-intersection-avg-waiting-time-south
-3
+1560
+155
+1732
+200
+NIL
+total-priority-waiting-time
+17
 1
 11
+
+SWITCH
+15
+125
+132
+158
+adaptive?
+adaptive?
+0
+1
+-1000
 
 @#$#@#$#@
 ## WHAT IS IT?
@@ -1119,13 +1321,13 @@ The rules for each car are:
 
 WAIT-TIME-OVERALL shows how many cars are waiting during the given clock tick.
 
-WAIT-TIME-EASTBOUND shows how many eastbound cars are waiting during the given clock tick.
+WAIT-TIME-westBOUND shows how many westbound cars are waiting during the given clock tick.
 
 WAIT-TIME-NORTHBOUND shows how many northbound cars are waiting during the given clock tick.
 
 CLOCK shows how many ticks have elapsed.
 
-Use the FREQ-EAST slider to select how often new eastbound cars travel on the road.
+Use the FREQ-west slider to select how often new westbound cars travel on the road.
 
 Use the FREQ-NORTH slider to select how often new northbound cars travel on the road.
 
@@ -1165,7 +1367,7 @@ Compare your predicted results with the actual results.
 
 - What assumptions that you made need to be revised?
 
-Try different numbers of eastbound cars while keeping all other slider values the same.
+Try different numbers of westbound cars while keeping all other slider values the same.
 
 Try different numbers of northbound cars while keeping all other slider values the same.
 
@@ -1177,7 +1379,7 @@ Try different values of GREEN-LENGTH and YELLOW-LENGTH while keeping all other s
 
 For all of the above cases, consider the following:
 
-- What happens to the waiting time of eastbound cars?
+- What happens to the waiting time of westbound cars?
 
 - What happens to the waiting time of northbound cars?
 
