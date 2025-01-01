@@ -12,7 +12,7 @@ globals [
   total-priority-waiting-time   ;; Sum of waiting times for priority vehicles
   average-priority-waiting-time ;; Average waiting time for priority vehicles
   total-priority-vehicles  ;; Global variable to store total number of priority vehicles ever created
-
+  total-accidents
 ]
 
 breed [ lights light ]
@@ -73,6 +73,7 @@ to setup-globals
   set total-waiting-time 0
   set total-priority-waiting-time 0
   set total-priority-vehicles 0
+  set total-accidents 0
 end
 
 to setup-patches
@@ -535,6 +536,7 @@ to check-for-collisions
       set color yellow
       set clear-in 5
     ]
+    set total-accidents total-accidents + 1
     ask cars-here [ die ]
   ]
 end
@@ -836,6 +838,9 @@ to-report report-average-priority-vehicles
   report total-priority-waiting-time / total-priority-vehicles
 end
 
+to-report report-total-accidents
+  report total-accidents
+end
 
 ; Copyright 1998 Uri Wilensky.
 ; See Info tab for full copyright and license.
@@ -1297,6 +1302,17 @@ adaptive?
 0
 1
 -1000
+
+MONITOR
+980
+340
+1107
+385
+Number of accidents
+report-total-accidents
+17
+1
+11
 
 @#$#@#$#@
 ## WHAT IS IT?
