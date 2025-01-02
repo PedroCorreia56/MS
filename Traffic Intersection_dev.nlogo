@@ -52,6 +52,13 @@ patches-own [
 
 to setup
   clear-all
+
+  ; Check if the number of neighbors asked is allowed by the grid size
+  if ( multi-agent? and neighbors-asked > (grid-size-x - 1) and neighbors-asked > (grid-size-y - 1)) [
+    print "The number of neighbors asked must be less than the grid_size-1 "
+    stop
+  ]
+
   set-default-shape lights "square"
   set-default-shape accidents "fire"
   set-default-shape cars "car"
@@ -200,6 +207,11 @@ to go
       set temp-traffic-density (temp-traffic-density + [traffic-input] of self - [traffic-output] of self)
     ]
     set vehicles-here temp-traffic-density
+
+    if multi-agent? [
+      let info get-intersections-info self
+    ]
+
   ]
 
 
@@ -505,6 +517,71 @@ to update-lights-for-priority
   ]
 end
 
+to-report get-intersections-info [ intersection-patch ]
+  let info []
+  let x-cord [pxcor] of intersection-patch
+  let y-cord [pycor] of intersection-patch
+
+  ; Get the left and up intersections
+  let left-intersections []
+  ask intersections [
+    if ([pxcor] of self < x-cord )and ([pycor] of self = y-cord )[
+      set left-intersections lput (self) left-intersections
+    ]
+  ]
+
+  let up-intersections []
+  ask intersections [
+    if ([pxcor] of self = x-cord )and ([pycor] of self > y-cord )[
+      set up-intersections lput (self) up-intersections
+    ]
+  ]
+
+  ; print size of left-intersections
+  print(word "X: " x-cord " Y: " y-cord)
+  print (word "Size of left-intersections: "  length left-intersections)
+  print (word "Size of up-intersections: " length up-intersections)
+  print("\n")
+
+  ;; Get the possible number of neighbors to ask for info
+  let possible-left
+  if(length left-intersections > neighbors-asked) [
+    set possible-left neighbors-asked
+  ]
+  else [
+    set possible-left length left-intersections
+  ]
+
+  let possible-up
+  if(length up-intersections > neighbors-asked) [
+    set possible-up neighbors-asked
+  ]
+  else [
+    set possible-up length up-intersections
+  ]
+
+
+  ;; Get the info for the left and up intersections
+  let left-info []
+  let up-info []
+  let i 0
+  while [i < possible-left] [
+    ;; CHAMAR FUNCAO PARA PEGAR INFO DE CADA INTERSECAO
+    set left-info lput ( "teste") left-info
+    set i i + 1
+  ]
+  let j 0
+  while [j < possible-up] [
+    ;; CHAMAR FUNCAO PARA PEGAR INFO DE CADA INTERSECAO
+    set up-info lput ( "teste") up-info
+    set j j + 1
+  ]
+
+  ;; Ns mais o que fazer aqui
+
+  report 1
+end
+
 
 to-report has-priority-vehicles
   let priority-vehicle-detected false
@@ -779,6 +856,30 @@ to-report current-intersection-avg-waiting-time-south
   report temp-waiting
 end
 
+to-report current-intersection-cars-waiting-time-east
+  if current-intersection = nobody [ report 0 ]  ;; Handle the case where no intersection is selected
+
+  let temp-waiting 0
+  ask current-intersection [
+    let nearby-lights lights in-radius 1 ; select lights within 1 block
+    let current-light one-of nearby-lights with [who mod 2 = 0] ; find any green light in the radius
+    set temp-waiting ( [cars-waiting-time] of current-light )
+  ]
+  report temp-waiting
+end
+
+to-report current-intersection-cars-waiting-time-south
+  if current-intersection = nobody [ report 0 ]  ;; Handle the case where no intersection is selected
+
+  let temp-waiting 0
+  ask current-intersection [
+    let nearby-lights lights in-radius 1 ; select lights within 1 block
+    let current-light one-of nearby-lights with [who mod 2 = 1] ; find any green light in the radius
+    set temp-waiting ( [cars-waiting-time] of current-light )
+  ]
+  report temp-waiting
+end
+
 to-report get-lights
 
   let who-list []
@@ -881,7 +982,7 @@ grid-size-y
 grid-size-y
 1
 9
-4.0
+1.0
 1
 1
 NIL
@@ -896,7 +997,7 @@ grid-size-x
 grid-size-x
 1
 9
-4.0
+1.0
 1
 1
 NIL
@@ -954,25 +1055,25 @@ NIL
 1
 
 SLIDER
-10
-390
-171
-423
+15
+405
+176
+438
 green-length
 green-length
 1
 50
-12.0
+36.0
 1
 1
 NIL
 HORIZONTAL
 
 SLIDER
-10
-196
-171
-229
+15
+211
+176
+244
 speed-limit
 speed-limit
 1
@@ -984,10 +1085,10 @@ NIL
 HORIZONTAL
 
 SLIDER
-10
-239
-171
-272
+15
+254
+176
+287
 max-accel
 max-accel
 1
@@ -999,10 +1100,10 @@ NIL
 HORIZONTAL
 
 SLIDER
-10
-272
-171
-305
+15
+287
+176
+320
 max-brake
 max-brake
 1
@@ -1014,30 +1115,30 @@ NIL
 HORIZONTAL
 
 SLIDER
-10
-314
-171
-347
+15
+329
+176
+362
 freq-north
 freq-north
 0
 100
-100.0
+0.0
 5
 1
 %
 HORIZONTAL
 
 SLIDER
-10
-347
-171
-380
+15
+362
+176
+395
 freq-west
 freq-west
 0
 100
-100.0
+0.0
 5
 1
 %
@@ -1050,15 +1151,15 @@ SWITCH
 98
 auto?
 auto?
-1
+0
 1
 -1000
 
 SLIDER
-10
-423
-171
-456
+15
+438
+176
+471
 yellow-length
 yellow-length
 0
@@ -1310,6 +1411,54 @@ MONITOR
 385
 Number of accidents
 report-total-accidents
+17
+1
+11
+
+SLIDER
+10
+480
+182
+513
+neighbors-asked
+neighbors-asked
+1
+8
+1.0
+1
+1
+NIL
+HORIZONTAL
+
+SWITCH
+15
+170
+132
+203
+multi-agent?
+multi-agent?
+1
+1
+-1000
+
+MONITOR
+120
+520
+367
+565
+current-intersection-cars-waiting-time-east
+current-intersection-cars-waiting-time-east
+17
+1
+11
+
+MONITOR
+185
+420
+442
+465
+current-intersection-cars-waiting-time-south
+current-intersection-cars-waiting-time-south
 17
 1
 11
