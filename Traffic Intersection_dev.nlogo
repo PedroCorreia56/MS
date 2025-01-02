@@ -295,7 +295,7 @@ to spawn-car-on-road [ freq h direction ]
         set last-light nobody
         set waiting-time 0
         adjust-speed
-        set priority? random-float 100 < 50  ;; 2% chance to be a priority vehicle
+        set priority? random-float 100 < 2  ;; 2% chance to be a priority vehicle
         if priority? [ set color red ] ;; A car with priority is red
         if priority? [  ;; If the turtle has priority, increase the global count
             set total-priority-vehicles total-priority-vehicles + 1
