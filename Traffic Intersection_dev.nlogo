@@ -19,6 +19,8 @@ breed [ lights light ]
 lights-own [
   traffic-input          ; number of cars arriving at this light
   traffic-output         ; number of cars passing through this light
+  traffic-input-prioritary
+  traffic-output-prioritary
   input-patch            ; the patch where the cars are coming from
   cars-waiting-time      ; how many ticks the cars have been waiting
   avg-waiting-time       ; average waiting time of cars
@@ -119,6 +121,8 @@ to set-signal-colors
         set color red
         set traffic-input 0
         set traffic-output 0
+        set traffic-input-prioritary 0
+        set traffic-output-prioritary 0
         set input-patch patch-at x-dist 0
         ask input-patch [ set pcolor blue ]
         set cars-waiting-time 0
@@ -130,6 +134,8 @@ to set-signal-colors
         set color green
         set traffic-input 0
         set traffic-output 0
+        set traffic-input-prioritary 0
+        set traffic-output-prioritary 0
         set input-patch patch-at 0 y-dist
         ask input-patch [ set pcolor blue ]
         set cars-waiting-time 0
@@ -142,6 +148,8 @@ to set-signal-colors
         set color green
         set traffic-input 0
         set traffic-output 0
+        set traffic-input-prioritary 0
+        set traffic-output-prioritary 0
         set input-patch patch-at x-dist 0
         ask input-patch [ set pcolor blue ]
         set cars-waiting-time 0
@@ -153,6 +161,8 @@ to set-signal-colors
         set color red
         set traffic-input 0
         set traffic-output 0
+        set traffic-input-prioritary 0
+        set traffic-output-prioritary 0
         set input-patch patch-at 0 y-dist
         ask input-patch [ set pcolor blue ]
         set cars-waiting-time 0
@@ -332,6 +342,7 @@ to move ; turtle procedure
   let car-y pycor
   let car-last-light last-light
   let car-speed speed
+  let car-color color
   ; Update traffic input
   ; Check if the car is on a light and if it's not the same light as the last one
     ask lights [
@@ -345,6 +356,10 @@ to move ; turtle procedure
            (car-y >= min (list light-y input-patch-y) and car-y <= max (list light-y input-patch-y)) [
           set traffic-input traffic-input + 1
           set car-last-light self
+        ]
+        if (car-x >= min (list light-x input-patch-x) and car-x <= max (list light-x input-patch-x)) and
+           (car-y >= min (list light-y input-patch-y) and car-y <= max (list light-y input-patch-y)) and (car-color = red)[
+          set traffic-input-prioritary traffic-input-prioritary + 1
         ]
       ]
       if (car-last-light = self ) and (car-speed = 0) [
@@ -839,6 +854,26 @@ to-report report-average-priority-vehicles
 end
 
 ;; VALUES FROM INTERSECTIONS
+
+to-report color-to-name [name_color]
+  if name_color = black [report "black"]
+  if name_color = white [report "white"]
+  if name_color = red [report "red"]
+  if name_color = green [report "green"]
+  if name_color = blue [report "blue"]
+  if name_color = yellow [report "yellow"]
+  if name_color = cyan [report "cyan"]
+  if name_color = magenta [report "magenta"]
+  if name_color = gray [report "gray"]
+  if name_color = orange [report "orange"]
+  if name_color = brown [report "brown"]
+  if name_color = pink [report "pink"]
+  if name_color = violet [report "violet"]
+  if name_color = turquoise [report "turquoise"]
+  report "unknown"
+end
+
+
 to test-left-and-up-streets-at-all-intersections
   let temp [];
   ask intersections[
@@ -846,58 +881,67 @@ to test-left-and-up-streets-at-all-intersections
   ]
 end
 
+
 to-report report-left-and-up-streets-with-traffic-lights [intersection-patch]
   ; Traffic light to the left and above
-  let left-traffic-light patch-at -1 0
-  let up-traffic-light patch-at 0 1
+  let left-traffic-light (one-of turtles-on patch-at -1 0)
+  let up-traffic-light (one-of turtles-on patch-at  0 1)
 
+  if ([breed = lights] of left-traffic-light and [breed = lights] of up-traffic-light)[
   ; Initialize variables for roads
   let left-road nobody;
   let up-road nobody
 
   ; Traffic Light Color
-  let left-light-color nobody;
-  let up-light-color nobody;
+  let left-light-color "none";
+  let up-light-color "none";
 
   ; Check for traffic light and find road beyond it
   if left-traffic-light != nobody [
-    set left-road patch-at -2 0  
-    set left-light-color [pcolor] of left-traffic-light
+    set left-road [input-patch] of left-traffic-light
+    set left-light-color [color-to-name color] of left-traffic-light
 
   ]
 
   if up-traffic-light != nobody [
-    set up-road patch-at 0 2  
-    set up-light-color [pcolor] of up-traffic-light
+    set up-road [input-patch] of up-traffic-light  
+    set up-light-color [color-to-name color] of up-traffic-light
 
   ]
 
   ; To save results
   let result []
 
+  let cars-left ([traffic-input] of left-traffic-light - [traffic-output] of  left-traffic-light)
+  let cars-up ([traffic-input] of up-traffic-light - [traffic-output] of  up-traffic-light)
+
+  let priority-cars-left ([traffic-input-prioritary] of left-traffic-light - [traffic-output-prioritary] of  left-traffic-light)
+  let priority-cars-up ([traffic-input-prioritary] of up-traffic-light - [traffic-output-prioritary] of  up-traffic-light)
 
   ; Report roads or absence of roads
-  ifelse left-road != nobody[
+  ifelse left-road != nobody [
       set result lput left-road result
-      set result lput (count turtles-on left-road) result
-      set result lput (count turtles-on left-road with [priority?]) result 
+      set result lput cars-left result
+      set result lput priority-cars-left result 
       set result lput left-light-color result 
   ] [
     show "No street to the left beyond the traffic light."
   ]
  
-  ifelse up-road != nobody [
+  ifelse up-road != nobody  [
       set result lput up-road result
-      set result lput (count turtles-on up-road) result
-      set result lput (count turtles-on up-road with [priority?]) result
+      set result lput cars-up result
+      set result lput priority-cars-up result
       set result lput up-light-color result
 
   ] [
     show "No street above beyond the traffic light."
   ]
 
+  show result
   report result ; (0- left road, 1- total cars on left, 2- priority cars on left, 3- traffic light color left,4- up road, 5- total cars on up, 6- priority cars on up, 7- traffic light color up )
-
+  ]
+  report [];
 end
 
 
