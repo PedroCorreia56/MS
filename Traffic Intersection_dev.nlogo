@@ -331,12 +331,16 @@ to move ; turtle procedure
   repeat speed [ ; move ahead the correct amount
 
     let car-pos patch-here
+    let car-color color
     ; Update traffic and output count
     if any? lights-here [
       let current-light one-of lights-here
       ask current-light [
         ;if color = green or ((color = yellow ) and (car-pos = patch-here)) [
           set traffic-output traffic-output + 1 ; Car passed
+          if (car-color = red)[
+            set traffic-output-prioritary traffic-output-prioritary + 1
+          ]
         ;]
       ]
     ]
