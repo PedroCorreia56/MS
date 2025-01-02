@@ -173,6 +173,8 @@ to go
   spawn-car-on-road freq-north 180 "north"
   spawn-car-on-road freq-west 90 "west"
 
+  test-left-and-up-streets-at-all-intersections
+
   if allow-priority? [
     check-priority-vehicles
   ]
@@ -835,6 +837,65 @@ end
 to-report report-average-priority-vehicles
   report total-priority-waiting-time / total-priority-vehicles
 end
+
+;; VALUES FROM INTERSECTIONS
+to test-left-and-up-streets-at-all-intersections
+  ask intersections[
+    report-left-and-up-streets-with-traffic-lights self
+  ]
+end
+
+to-report report-left-and-up-streets-with-traffic-lights [intersection-patch]
+  ; Traffic light to the left and above
+  let left-traffic-light patch-at -1 0
+  let up-traffic-light patch-at 0 1
+
+  ; Initialize variables for roads
+  let left-road nobody
+  let up-road nobody
+
+  ; Check for traffic light and find road beyond it
+  if left-traffic-light != nobody [
+    set left-road patch-at -2 0  
+    set left-light-color [pcolor] of left-traffic-light
+
+  ]
+
+  if up-traffic-light != nobody [
+    set up-road patch-at 0 2  
+    set up-light-color [pcolor] of up-traffic-light
+
+  ]
+
+  ; To save results
+  let result []
+
+
+  ; Report roads or absence of roads
+  ifelse left-road != nobody[
+      insert-item result left-road
+      insert-item result (count turtles-on left-road)
+      insert-item result (count turtles-on left-road with [priority?])
+      insert-item result left-light-color
+  ] [
+    show "No street to the left beyond the traffic light."
+  ]
+ 
+  ifelse up-road != nobody [
+      insert-item result up-road
+      insert-item result (count turtles-up-road)
+      insert-item result (count turtles-on up-road with [priority?])
+      insert-item result up-light-color
+
+  ] [
+    show "No street above beyond the traffic light."
+  ]
+
+  report result ; (0- left road, 1- total cars on left, 2- priority cars on left, 3- traffic light color left,4- up road, 5- total cars on up, 6- priority cars on up, 7- traffic light color up )
+
+end
+
+
 
 
 ; Copyright 1998 Uri Wilensky.
