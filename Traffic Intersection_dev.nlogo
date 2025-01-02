@@ -12,7 +12,7 @@ globals [
   total-priority-waiting-time   ;; Sum of waiting times for priority vehicles
   average-priority-waiting-time ;; Average waiting time for priority vehicles
   total-priority-vehicles  ;; Global variable to store total number of priority vehicles ever created
-
+  total-accidents
 ]
 
 breed [ lights light ]
@@ -55,6 +55,13 @@ patches-own [
 
 to setup
   clear-all
+
+  ; Check if the number of neighbors asked is allowed by the grid size
+  if ( multi-agent? and neighbors-asked > (grid-size-x - 1) and neighbors-asked > (grid-size-y - 1)) [
+    print "The number of neighbors asked must be less than the grid_size-1 "
+    stop
+  ]
+
   set-default-shape lights "square"
   set-default-shape accidents "fire"
   set-default-shape cars "car"
@@ -76,6 +83,7 @@ to setup-globals
   set total-waiting-time 0
   set total-priority-waiting-time 0
   set total-priority-vehicles 0
+  set total-accidents 0
 end
 
 to setup-patches
@@ -188,7 +196,7 @@ to go
   spawn-car-on-road freq-north 180 "north"
   spawn-car-on-road freq-west 90 "west"
 
-  test-left-and-up-streets-at-all-intersections
+  ;test-left-and-up-streets-at-all-intersections
 
   if allow-priority? [
     check-priority-vehicles
@@ -220,6 +228,12 @@ to go
       set temp-traffic-density (temp-traffic-density + [traffic-input] of self - [traffic-output] of self)
     ]
     set vehicles-here temp-traffic-density
+
+    let info nobody
+    if multi-agent? [
+      set info get-intersections-info self
+    ]
+    print( word "Intersectio: " self  " Info: " info)
   ]
 
 
@@ -556,6 +570,72 @@ to update-lights-for-priority
   ]
 end
 
+to-report get-intersections-info [ intersection-patch ]
+  let info []
+  let x-cord [pxcor] of intersection-patch
+  let y-cord [pycor] of intersection-patch
+
+  ; Get the left and up intersections
+  let left-intersections []
+  ask intersections [
+    if ([pxcor] of self < x-cord )and ([pycor] of self = y-cord )[
+      set left-intersections lput (self) left-intersections
+    ]
+  ]
+
+  let up-intersections []
+  ask intersections [
+    if ([pxcor] of self = x-cord )and ([pycor] of self > y-cord )[
+      set up-intersections lput (self) up-intersections
+    ]
+  ]
+
+  ; print size of left-intersections
+  print(word "X: " x-cord " Y: " y-cord)
+  print (word "Size of left-intersections: "  length left-intersections)
+  print (word "Size of up-intersections: " length up-intersections)
+  print("\n")
+
+  ;; Get the possible number of neighbors to ask for info
+  let possible-left 0
+
+  ifelse (length left-intersections > neighbors-asked) [
+    set possible-left neighbors-asked
+  ]
+   [
+    set possible-left length left-intersections
+  ]
+
+  let possible-up 0
+  ifelse (length up-intersections > neighbors-asked) [
+    set possible-up neighbors-asked
+  ]
+    [
+    set possible-up length up-intersections
+  ]
+
+
+  ;; Get the info for the left and up intersections
+  let left-info []
+  let up-info []
+  let i 0
+  while [i < possible-left] [
+    let intersection-info report-left-and-up-streets-with-traffic-lights (item i left-intersections)
+    set left-info lput intersection-info left-info
+    set i i + 1
+  ]
+  let j 0
+  while [j < possible-up] [
+    let intersection-info report-left-and-up-streets-with-traffic-lights (item j up-intersections)
+    set up-info lput intersection-info up-info
+    set j j + 1
+  ]
+
+  set info (list left-info up-info)
+
+  report info
+end
+
 
 to-report has-priority-vehicles
   let priority-vehicle-detected false
@@ -587,6 +667,7 @@ to check-for-collisions
       set color yellow
       set clear-in 5
     ]
+    set total-accidents total-accidents + 1
     ask cars-here [ die ]
   ]
 end
@@ -832,6 +913,30 @@ to-report current-intersection-avg-waiting-time-south
   report temp-waiting
 end
 
+to-report current-intersection-cars-waiting-time-east
+  if current-intersection = nobody [ report 0 ]  ;; Handle the case where no intersection is selected
+
+  let temp-waiting 0
+  ask current-intersection [
+    let nearby-lights lights in-radius 1 ; select lights within 1 block
+    let current-light one-of nearby-lights with [who mod 2 = 0] ; find any green light in the radius
+    set temp-waiting ( [cars-waiting-time] of current-light )
+  ]
+  report temp-waiting
+end
+
+to-report current-intersection-cars-waiting-time-south
+  if current-intersection = nobody [ report 0 ]  ;; Handle the case where no intersection is selected
+
+  let temp-waiting 0
+  ask current-intersection [
+    let nearby-lights lights in-radius 1 ; select lights within 1 block
+    let current-light one-of nearby-lights with [who mod 2 = 1] ; find any green light in the radius
+    set temp-waiting ( [cars-waiting-time] of current-light )
+  ]
+  report temp-waiting
+end
+
 to-report get-lights
 
   let who-list []
@@ -891,6 +996,9 @@ to-report report-average-priority-vehicles
   report total-priority-waiting-time / total-priority-vehicles
 end
 
+to-report report-total-accidents
+  report total-accidents
+end
 ;; VALUES FROM INTERSECTIONS
 
 to-report color-to-name [name_color]
@@ -915,14 +1023,14 @@ end
 to test-left-and-up-streets-at-all-intersections
   let temp [];
   ask intersections[
-    set temp report-left-and-up-streets-with-traffic-lights self 
+    set temp report-left-and-up-streets-with-traffic-lights self
   ]
 end
 
 
 to-report report-left-and-up-streets-with-traffic-lights [intersection-patch]
   ; Traffic light to the left and above
-  
+
   let left-traffic-light nobody
   let up-traffic-light nobody
   ask intersection-patch[
@@ -953,7 +1061,7 @@ to-report report-left-and-up-streets-with-traffic-lights [intersection-patch]
     ]
 
     if up-traffic-light != nobody [
-      set up-road [input-patch] of up-traffic-light  
+      set up-road [input-patch] of up-traffic-light
       set up-light-color [color-to-name color] of up-traffic-light
 
     ]
@@ -971,14 +1079,14 @@ to-report report-left-and-up-streets-with-traffic-lights [intersection-patch]
     ifelse left-road != nobody [
         set result lput left-traffic-light result
         set result lput cars-left result
-        set result lput priority-cars-left result 
-        set result lput left-light-color result 
+        set result lput priority-cars-left result
+        set result lput left-light-color result
         set result lput left-light-avg-waiting-time result
         set result lput left-light-waiting-time result
     ] [
       show "No street to the left beyond the traffic light."
     ]
-  
+
     ifelse up-road != nobody  [
         set result lput up-traffic-light result
         set result lput cars-up result
@@ -1038,7 +1146,7 @@ grid-size-y
 grid-size-y
 1
 9
-4.0
+1.0
 1
 1
 NIL
@@ -1053,7 +1161,7 @@ grid-size-x
 grid-size-x
 1
 9
-4.0
+1.0
 1
 1
 NIL
@@ -1095,9 +1203,9 @@ NIL
 
 BUTTON
 235
-445
+130
 382
-478
+163
 switch all lights
 change-to-yellow
 NIL
@@ -1111,25 +1219,25 @@ NIL
 1
 
 SLIDER
-10
-390
-171
-423
+15
+405
+176
+438
 green-length
 green-length
 1
 50
-12.0
+36.0
 1
 1
 NIL
 HORIZONTAL
 
 SLIDER
-10
-196
-171
-229
+15
+211
+176
+244
 speed-limit
 speed-limit
 1
@@ -1141,10 +1249,10 @@ NIL
 HORIZONTAL
 
 SLIDER
-10
-239
-171
-272
+15
+254
+176
+287
 max-accel
 max-accel
 1
@@ -1156,10 +1264,10 @@ NIL
 HORIZONTAL
 
 SLIDER
-10
-272
-171
-305
+15
+287
+176
+320
 max-brake
 max-brake
 1
@@ -1171,30 +1279,30 @@ NIL
 HORIZONTAL
 
 SLIDER
-10
-314
-171
-347
+15
+329
+176
+362
 freq-north
 freq-north
 0
 100
-100.0
+0.0
 5
 1
 %
 HORIZONTAL
 
 SLIDER
-10
-347
-171
-380
+15
+362
+176
+395
 freq-west
 freq-west
 0
 100
-100.0
+0.0
 5
 1
 %
@@ -1207,15 +1315,15 @@ SWITCH
 98
 auto?
 auto?
-1
+0
 1
 -1000
 
 SLIDER
-10
-423
-171
-456
+15
+438
+176
+471
 yellow-length
 yellow-length
 0
@@ -1298,9 +1406,9 @@ NIL
 
 BUTTON
 235
-525
+210
 390
-558
+243
 Select intersection
 choose-current
 T
@@ -1315,9 +1423,9 @@ NIL
 
 BUTTON
 235
-485
+170
 402
-518
+203
 switch current light
 change-current
 NIL
@@ -1470,6 +1578,65 @@ adaptive-waiting-time?
 0
 1
 -1000
+
+MONITOR
+980
+340
+1107
+385
+Number of accidents
+report-total-accidents
+17
+1
+11
+
+SLIDER
+10
+480
+182
+513
+neighbors-asked
+neighbors-asked
+1
+8
+1.0
+1
+1
+NIL
+HORIZONTAL
+
+SWITCH
+120
+60
+237
+93
+multi-agent?
+multi-agent?
+1
+1
+-1000
+
+MONITOR
+1325
+495
+1572
+540
+current-intersection-cars-waiting-time-east
+current-intersection-cars-waiting-time-east
+17
+1
+11
+
+MONITOR
+1325
+440
+1582
+485
+current-intersection-cars-waiting-time-south
+current-intersection-cars-waiting-time-south
+17
+1
+11
 
 @#$#@#$#@
 ## WHAT IS IT?
