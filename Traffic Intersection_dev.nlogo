@@ -196,7 +196,7 @@ to go
   spawn-car-on-road freq-north 180 "north"
   spawn-car-on-road freq-west 90 "west"
 
-  test-left-and-up-streets-at-all-intersections
+  ;test-left-and-up-streets-at-all-intersections
 
   if allow-priority? [
     check-priority-vehicles
@@ -229,10 +229,11 @@ to go
     ]
     set vehicles-here temp-traffic-density
 
+    let info nobody
     if multi-agent? [
-      let info get-intersections-info self
+      set info get-intersections-info self
     ]
-
+    print( word "Intersectio: " self  " Info: " info)
   ]
 
 
@@ -596,19 +597,20 @@ to-report get-intersections-info [ intersection-patch ]
   print("\n")
 
   ;; Get the possible number of neighbors to ask for info
-  let possible-left
-  if(length left-intersections > neighbors-asked) [
+  let possible-left 0
+
+  ifelse (length left-intersections > neighbors-asked) [
     set possible-left neighbors-asked
   ]
-  else [
+   [
     set possible-left length left-intersections
   ]
 
-  let possible-up
-  if(length up-intersections > neighbors-asked) [
+  let possible-up 0
+  ifelse (length up-intersections > neighbors-asked) [
     set possible-up neighbors-asked
   ]
-  else [
+    [
     set possible-up length up-intersections
   ]
 
@@ -618,20 +620,20 @@ to-report get-intersections-info [ intersection-patch ]
   let up-info []
   let i 0
   while [i < possible-left] [
-    ;; CHAMAR FUNCAO PARA PEGAR INFO DE CADA INTERSECAO
-    set left-info lput ( "teste") left-info
+    let intersection-info report-left-and-up-streets-with-traffic-lights (item i left-intersections)
+    set left-info lput intersection-info left-info
     set i i + 1
   ]
   let j 0
   while [j < possible-up] [
-    ;; CHAMAR FUNCAO PARA PEGAR INFO DE CADA INTERSECAO
-    set up-info lput ( "teste") up-info
+    let intersection-info report-left-and-up-streets-with-traffic-lights (item j up-intersections)
+    set up-info lput intersection-info up-info
     set j j + 1
   ]
 
-  ;; Ns mais o que fazer aqui
+  set info (list left-info up-info)
 
-  report 1
+  report info
 end
 
 
@@ -1021,14 +1023,14 @@ end
 to test-left-and-up-streets-at-all-intersections
   let temp [];
   ask intersections[
-    set temp report-left-and-up-streets-with-traffic-lights self 
+    set temp report-left-and-up-streets-with-traffic-lights self
   ]
 end
 
 
 to-report report-left-and-up-streets-with-traffic-lights [intersection-patch]
   ; Traffic light to the left and above
-  
+
   let left-traffic-light nobody
   let up-traffic-light nobody
   ask intersection-patch[
@@ -1059,7 +1061,7 @@ to-report report-left-and-up-streets-with-traffic-lights [intersection-patch]
     ]
 
     if up-traffic-light != nobody [
-      set up-road [input-patch] of up-traffic-light  
+      set up-road [input-patch] of up-traffic-light
       set up-light-color [color-to-name color] of up-traffic-light
 
     ]
@@ -1077,14 +1079,14 @@ to-report report-left-and-up-streets-with-traffic-lights [intersection-patch]
     ifelse left-road != nobody [
         set result lput left-traffic-light result
         set result lput cars-left result
-        set result lput priority-cars-left result 
-        set result lput left-light-color result 
+        set result lput priority-cars-left result
+        set result lput left-light-color result
         set result lput left-light-avg-waiting-time result
         set result lput left-light-waiting-time result
     ] [
       show "No street to the left beyond the traffic light."
     ]
-  
+
     ifelse up-road != nobody  [
         set result lput up-traffic-light result
         set result lput cars-up result
@@ -1201,9 +1203,9 @@ NIL
 
 BUTTON
 235
-445
+130
 382
-478
+163
 switch all lights
 change-to-yellow
 NIL
@@ -1404,9 +1406,9 @@ NIL
 
 BUTTON
 235
-525
+210
 390
-558
+243
 Select intersection
 choose-current
 T
@@ -1421,9 +1423,9 @@ NIL
 
 BUTTON
 235
-485
+170
 402
-518
+203
 switch current light
 change-current
 NIL
@@ -1604,10 +1606,10 @@ NIL
 HORIZONTAL
 
 SWITCH
-15
-170
-132
-203
+120
+60
+237
+93
 multi-agent?
 multi-agent?
 1
@@ -1615,10 +1617,10 @@ multi-agent?
 -1000
 
 MONITOR
-120
-520
-367
-565
+1325
+495
+1572
+540
 current-intersection-cars-waiting-time-east
 current-intersection-cars-waiting-time-east
 17
@@ -1626,10 +1628,10 @@ current-intersection-cars-waiting-time-east
 11
 
 MONITOR
-185
-420
-442
-465
+1325
+440
+1582
+485
 current-intersection-cars-waiting-time-south
 current-intersection-cars-waiting-time-south
 17
