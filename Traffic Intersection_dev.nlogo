@@ -840,8 +840,9 @@ end
 
 ;; VALUES FROM INTERSECTIONS
 to test-left-and-up-streets-at-all-intersections
+  let temp [];
   ask intersections[
-    report-left-and-up-streets-with-traffic-lights self
+    set temp report-left-and-up-streets-with-traffic-lights self 
   ]
 end
 
@@ -851,8 +852,12 @@ to-report report-left-and-up-streets-with-traffic-lights [intersection-patch]
   let up-traffic-light patch-at 0 1
 
   ; Initialize variables for roads
-  let left-road nobody
+  let left-road nobody;
   let up-road nobody
+
+  ; Traffic Light Color
+  let left-light-color nobody;
+  let up-light-color nobody;
 
   ; Check for traffic light and find road beyond it
   if left-traffic-light != nobody [
