@@ -20,8 +20,9 @@ lights-own [
   traffic-input          ; number of cars arriving at this light
   traffic-output         ; number of cars passing through this light
   input-patch            ; the patch where the cars are coming from
-  cars-waiting-time      ; how many ticks the cars have been waiting
+  cars-waiting-time      ; how many ticks the cars have been waiting total
   avg-waiting-time       ; average waiting time of cars
+  waiting-time           ; how many ticks the cars have been waiting since the last light change
 ]
 
 breed [ accidents accident ]
@@ -123,6 +124,7 @@ to set-signal-colors
         ask input-patch [ set pcolor blue ]
         set cars-waiting-time 0
         set avg-waiting-time 0
+        set waiting-time 0
       ]
     ]
     ask patch-at 0 1 [
@@ -134,6 +136,7 @@ to set-signal-colors
         ask input-patch [ set pcolor blue ]
         set cars-waiting-time 0
         set avg-waiting-time 0
+        set waiting-time 0
       ]
     ]
   ] [
@@ -146,6 +149,7 @@ to set-signal-colors
         ask input-patch [ set pcolor blue ]
         set cars-waiting-time 0
         set avg-waiting-time 0
+        set waiting-time 0
       ]
     ]
     ask patch-at 0 1 [
@@ -157,6 +161,7 @@ to set-signal-colors
         ask input-patch [ set pcolor blue ]
         set cars-waiting-time 0
         set avg-waiting-time 0
+        set waiting-time 0
       ]
     ]
   ]
@@ -177,8 +182,12 @@ to go
     check-priority-vehicles
   ]
 
-  if adaptive? [
+  if adaptive-density? [
     adaptive-adjustment
+  ]
+
+  if adaptive-waiting-time? [
+    adaptive-adjustment-time
   ]
 
   ;ask cars[print (word "X: " pxcor " Y: " pycor)]
@@ -228,6 +237,27 @@ to adaptive-adjustment ; adjust the lights based on the traffic density
       let south-light one-of lights-on patch-at 0 1
       if south-light != nobody and ([color] of south-light = green) [
         ask south-light [ set color yellow ]
+      ]
+    ]
+  ]
+end
+
+to adaptive-adjustment-time
+  ask intersections [
+    let north-light one-of lights-on patch-at 0 1
+    let east-light one-of lights-on patch-at -1 0
+
+    ;print (word "North light waiting time: " [waiting-time] of north-light)
+    ;print (word "East light waiting time: " [waiting-time] of east-light)
+
+    if [waiting-time] of north-light > [waiting-time] of east-light [
+      if [color] of east-light = green [
+        ask east-light [ set color yellow ]
+      ]
+    ]
+    if [waiting-time] of north-light < [waiting-time] of east-light [
+      if [color] of north-light = green [
+        ask north-light [ set color yellow ]
       ]
     ]
   ]
@@ -348,6 +378,7 @@ to move ; turtle procedure
       if (car-last-light = self ) and (car-speed = 0) [
         ; if the car is on the same light as the last one, update the last-light-waiting variable
           set cars-waiting-time cars-waiting-time + 1
+          set waiting-time waiting-time + 1
       ]
     ]
     set last-light car-last-light
@@ -562,7 +593,10 @@ to change-to-red
   ask lights with [ color = yellow ] [
     ; change the light neighbors with red color to green
     ask neighbors [
-      ask lights-here with [ color = red ] [ set color green ]
+      ask lights-here with [ color = red ] [
+        set color green
+        set waiting-time 0
+      ]
     ]
     set color red
     ; ask other lights [ set color green ]
@@ -915,9 +949,9 @@ NIL
 1
 
 BUTTON
-310
+330
 15
-375
+395
 48
 NIL
 go
@@ -932,10 +966,10 @@ NIL
 0
 
 BUTTON
-210
-115
-357
-148
+235
+445
+382
+478
 switch all lights
 change-to-yellow
 NIL
@@ -1118,9 +1152,9 @@ PENS
 "northbound" 1.0 0 -2674135 true "" "plot count cars with [ heading = 0 and speed = 0 ]"
 
 BUTTON
-310
+330
 55
-375
+395
 88
 go once
 go
@@ -1135,10 +1169,10 @@ NIL
 0
 
 BUTTON
-210
-195
-365
-228
+235
+525
+390
+558
 Select intersection
 choose-current
 T
@@ -1152,10 +1186,10 @@ NIL
 0
 
 BUTTON
-210
-155
-377
-188
+235
+485
+402
+518
 switch current light
 change-current
 NIL
@@ -1277,9 +1311,9 @@ total-priority-vehicles
 11
 
 MONITOR
-1560
+1410
 155
-1732
+1585
 200
 NIL
 total-priority-waiting-time
@@ -1290,10 +1324,21 @@ total-priority-waiting-time
 SWITCH
 15
 125
-132
+187
 158
-adaptive?
-adaptive?
+adaptive-density?
+adaptive-density?
+1
+1
+-1000
+
+SWITCH
+15
+155
+222
+188
+adaptive-waiting-time?
+adaptive-waiting-time?
 0
 1
 -1000
