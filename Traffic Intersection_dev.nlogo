@@ -71,7 +71,7 @@ to setup-globals
   set ticks-at-last-change 0
   set grid-x-inc world-width / grid-size-x
   set grid-y-inc world-height / grid-size-y
-  set non-priority-color  [blue green yellow orange]
+  set non-priority-color  [blue green yellow orange cyan magenta turquoise violet]
   set total-waiting-time 0
   set total-priority-waiting-time 0
   set total-priority-vehicles 0
