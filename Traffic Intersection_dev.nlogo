@@ -878,19 +878,19 @@ to-report report-left-and-up-streets-with-traffic-lights [intersection-patch]
 
   ; Report roads or absence of roads
   ifelse left-road != nobody[
-      insert-item result left-road
-      insert-item result (count turtles-on left-road)
-      insert-item result (count turtles-on left-road with [priority?])
-      insert-item result left-light-color
+      set result lput left-road result
+      set result lput (count turtles-on left-road) result
+      set result lput (count turtles-on left-road with [priority?]) result 
+      set result lput left-light-color result 
   ] [
     show "No street to the left beyond the traffic light."
   ]
  
   ifelse up-road != nobody [
-      insert-item result up-road
-      insert-item result (count turtles-up-road)
-      insert-item result (count turtles-on up-road with [priority?])
-      insert-item result up-light-color
+      set result lput up-road result
+      set result lput (count turtles-on up-road) result
+      set result lput (count turtles-on up-road with [priority?]) result
+      set result lput up-light-color result
 
   ] [
     show "No street above beyond the traffic light."
