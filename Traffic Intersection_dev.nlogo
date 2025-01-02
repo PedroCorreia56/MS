@@ -922,58 +922,66 @@ to-report report-left-and-up-streets-with-traffic-lights [intersection-patch]
   let up-traffic-light (one-of turtles-on patch-at  0 1)
 
   if ([breed = lights] of left-traffic-light and [breed = lights] of up-traffic-light)[
-  ; Initialize variables for roads
-  let left-road nobody;
-  let up-road nobody
+    ; Initialize variables for roads
+    let left-road nobody;
+    let up-road nobody
 
-  ; Traffic Light Color
-  let left-light-color "none";
-  let up-light-color "none";
+    ; Traffic Light Color
+    let left-light-color "none";
+    let up-light-color "none";
 
-  ; Check for traffic light and find road beyond it
-  if left-traffic-light != nobody [
-    set left-road [input-patch] of left-traffic-light
-    set left-light-color [color-to-name color] of left-traffic-light
+    let left-light-avg-waiting-time [avg-waiting-time] of left-traffic-light;
+    let up-light-avg-waiting-time [avg-waiting-time] of up-traffic-light;
 
-  ]
+    let left-light-waiting-time [waiting-time] of left-traffic-light;
+    let up-light-waiting-time [waiting-time] of up-traffic-light;
+    ; Check for traffic light and find road beyond it
+    if left-traffic-light != nobody [
+      set left-road [input-patch] of left-traffic-light
+      set left-light-color [color-to-name color] of left-traffic-light
 
-  if up-traffic-light != nobody [
-    set up-road [input-patch] of up-traffic-light  
-    set up-light-color [color-to-name color] of up-traffic-light
+    ]
 
-  ]
+    if up-traffic-light != nobody [
+      set up-road [input-patch] of up-traffic-light  
+      set up-light-color [color-to-name color] of up-traffic-light
 
-  ; To save results
-  let result []
+    ]
 
-  let cars-left ([traffic-input] of left-traffic-light - [traffic-output] of  left-traffic-light)
-  let cars-up ([traffic-input] of up-traffic-light - [traffic-output] of  up-traffic-light)
+    ; To save results
+    let result []
 
-  let priority-cars-left ([traffic-input-prioritary] of left-traffic-light - [traffic-output-prioritary] of  left-traffic-light)
-  let priority-cars-up ([traffic-input-prioritary] of up-traffic-light - [traffic-output-prioritary] of  up-traffic-light)
+    let cars-left ([traffic-input] of left-traffic-light - [traffic-output] of  left-traffic-light)
+    let cars-up ([traffic-input] of up-traffic-light - [traffic-output] of  up-traffic-light)
 
-  ; Report roads or absence of roads
-  ifelse left-road != nobody [
-      set result lput left-road result
-      set result lput cars-left result
-      set result lput priority-cars-left result 
-      set result lput left-light-color result 
-  ] [
-    show "No street to the left beyond the traffic light."
-  ]
- 
-  ifelse up-road != nobody  [
-      set result lput up-road result
-      set result lput cars-up result
-      set result lput priority-cars-up result
-      set result lput up-light-color result
+    let priority-cars-left ([traffic-input-prioritary] of left-traffic-light - [traffic-output-prioritary] of  left-traffic-light)
+    let priority-cars-up ([traffic-input-prioritary] of up-traffic-light - [traffic-output-prioritary] of  up-traffic-light)
 
-  ] [
-    show "No street above beyond the traffic light."
-  ]
+    ; Report roads or absence of roads
+    ifelse left-road != nobody [
+        set result lput left-road result
+        set result lput cars-left result
+        set result lput priority-cars-left result 
+        set result lput left-light-color result 
+        set result lput left-light-avg-waiting-time result
+        set result lput left-light-waiting-time result
+    ] [
+      show "No street to the left beyond the traffic light."
+    ]
+  
+    ifelse up-road != nobody  [
+        set result lput up-road result
+        set result lput cars-up result
+        set result lput priority-cars-up result
+        set result lput up-light-color result
+        set result lput up-light-avg-waiting-time result
+        set result lput up-light-waiting-time result
+    ] [
+      show "No street above beyond the traffic light."
+    ]
 
-  show result
-  report result ; (0- left road, 1- total cars on left, 2- priority cars on left, 3- traffic light color left,4- up road, 5- total cars on up, 6- priority cars on up, 7- traffic light color up )
+    show result
+    report result ; (0- left road, 1- total cars on left, 2- priority cars on left, 3- traffic light color left, 4- avg waiting time left, 5 - last waiting time left ,5- up road, 6- total cars on up, 7- priority cars on up, 8- traffic light color up, 9- avg waiting time up, 10 - last waiting time up  )
   ]
   report [];
 end
