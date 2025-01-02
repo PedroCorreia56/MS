@@ -918,8 +918,14 @@ end
 
 to-report report-left-and-up-streets-with-traffic-lights [intersection-patch]
   ; Traffic light to the left and above
-  let left-traffic-light (one-of turtles-on patch-at -1 0)
-  let up-traffic-light (one-of turtles-on patch-at  0 1)
+  
+  let left-traffic-light nobody
+  let up-traffic-light nobody
+  ask intersection-patch[
+    let nearby-lights lights in-radius 1 ; select lights within 1 block
+    set left-traffic-light one-of nearby-lights with [who mod 2 = 0] ; find any green light in the radius
+    set up-traffic-light one-of nearby-lights with [who mod 2 = 1] ; find any green light in the radius
+  ]
 
   if ([breed = lights] of left-traffic-light and [breed = lights] of up-traffic-light)[
     ; Initialize variables for roads
@@ -959,7 +965,7 @@ to-report report-left-and-up-streets-with-traffic-lights [intersection-patch]
 
     ; Report roads or absence of roads
     ifelse left-road != nobody [
-        set result lput left-road result
+        set result lput left-traffic-light result
         set result lput cars-left result
         set result lput priority-cars-left result 
         set result lput left-light-color result 
@@ -970,7 +976,7 @@ to-report report-left-and-up-streets-with-traffic-lights [intersection-patch]
     ]
   
     ifelse up-road != nobody  [
-        set result lput up-road result
+        set result lput up-traffic-light result
         set result lput cars-up result
         set result lput priority-cars-up result
         set result lput up-light-color result
