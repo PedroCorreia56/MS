@@ -19,9 +19,12 @@ breed [ lights light ]
 lights-own [
   traffic-input          ; number of cars arriving at this light
   traffic-output         ; number of cars passing through this light
+  traffic-input-prioritary
+  traffic-output-prioritary
   input-patch            ; the patch where the cars are coming from
-  cars-waiting-time      ; how many ticks the cars have been waiting
+  cars-waiting-time      ; how many ticks the cars have been waiting total
   avg-waiting-time       ; average waiting time of cars
+  waiting-time           ; how many ticks the cars have been waiting since the last light change
 ]
 
 breed [ accidents accident ]
@@ -76,7 +79,7 @@ to setup-globals
   set ticks-at-last-change 0
   set grid-x-inc world-width / grid-size-x
   set grid-y-inc world-height / grid-size-y
-  set non-priority-color  [blue green yellow orange]
+  set non-priority-color  [blue green yellow orange cyan magenta turquoise violet]
   set total-waiting-time 0
   set total-priority-waiting-time 0
   set total-priority-vehicles 0
@@ -127,10 +130,13 @@ to set-signal-colors
         set color red
         set traffic-input 0
         set traffic-output 0
+        set traffic-input-prioritary 0
+        set traffic-output-prioritary 0
         set input-patch patch-at x-dist 0
         ask input-patch [ set pcolor blue ]
         set cars-waiting-time 0
         set avg-waiting-time 0
+        set waiting-time 0
       ]
     ]
     ask patch-at 0 1 [
@@ -138,10 +144,13 @@ to set-signal-colors
         set color green
         set traffic-input 0
         set traffic-output 0
+        set traffic-input-prioritary 0
+        set traffic-output-prioritary 0
         set input-patch patch-at 0 y-dist
         ask input-patch [ set pcolor blue ]
         set cars-waiting-time 0
         set avg-waiting-time 0
+        set waiting-time 0
       ]
     ]
   ] [
@@ -150,10 +159,13 @@ to set-signal-colors
         set color green
         set traffic-input 0
         set traffic-output 0
+        set traffic-input-prioritary 0
+        set traffic-output-prioritary 0
         set input-patch patch-at x-dist 0
         ask input-patch [ set pcolor blue ]
         set cars-waiting-time 0
         set avg-waiting-time 0
+        set waiting-time 0
       ]
     ]
     ask patch-at 0 1 [
@@ -161,10 +173,13 @@ to set-signal-colors
         set color red
         set traffic-input 0
         set traffic-output 0
+        set traffic-input-prioritary 0
+        set traffic-output-prioritary 0
         set input-patch patch-at 0 y-dist
         ask input-patch [ set pcolor blue ]
         set cars-waiting-time 0
         set avg-waiting-time 0
+        set waiting-time 0
       ]
     ]
   ]
@@ -181,12 +196,18 @@ to go
   spawn-car-on-road freq-north 180 "north"
   spawn-car-on-road freq-west 90 "west"
 
+  test-left-and-up-streets-at-all-intersections
+
   if allow-priority? [
     check-priority-vehicles
   ]
 
-  if adaptive? [
+  if adaptive-density? [
     adaptive-adjustment
+  ]
+
+  if adaptive-waiting-time? [
+    adaptive-adjustment-time
   ]
 
   ;ask cars[print (word "X: " pxcor " Y: " pycor)]
@@ -246,6 +267,27 @@ to adaptive-adjustment ; adjust the lights based on the traffic density
   ]
 end
 
+to adaptive-adjustment-time
+  ask intersections [
+    let north-light one-of lights-on patch-at 0 1
+    let east-light one-of lights-on patch-at -1 0
+
+    ;print (word "North light waiting time: " [waiting-time] of north-light)
+    ;print (word "East light waiting time: " [waiting-time] of east-light)
+
+    if [waiting-time] of north-light > [waiting-time] of east-light [
+      if [color] of east-light = green [
+        ask east-light [ set color yellow ]
+      ]
+    ]
+    if [waiting-time] of north-light < [waiting-time] of east-light [
+      if [color] of north-light = green [
+        ask north-light [ set color yellow ]
+      ]
+    ]
+  ]
+end
+
 to spawn-car-on-road [ freq h direction ]
   ;; Choose a random road patch in the desired direction to spawn cars
   if random-float 100 < freq [
@@ -266,7 +308,7 @@ to spawn-car-on-road [ freq h direction ]
         set last-light nobody
         set waiting-time 0
         adjust-speed
-        set priority? random-float 100 < 50  ;; 2% chance to be a priority vehicle
+        set priority? random-float 100 < 2  ;; 2% chance to be a priority vehicle
         if priority? [ set color red ] ;; A car with priority is red
         if priority? [  ;; If the turtle has priority, increase the global count
             set total-priority-vehicles total-priority-vehicles + 1
@@ -302,12 +344,16 @@ to move ; turtle procedure
   repeat speed [ ; move ahead the correct amount
 
     let car-pos patch-here
+    let car-color color
     ; Update traffic and output count
     if any? lights-here [
       let current-light one-of lights-here
       ask current-light [
         ;if color = green or ((color = yellow ) and (car-pos = patch-here)) [
           set traffic-output traffic-output + 1 ; Car passed
+          if (car-color = red)[
+            set traffic-output-prioritary traffic-output-prioritary + 1
+          ]
         ;]
       ]
     ]
@@ -343,6 +389,7 @@ to move ; turtle procedure
   let car-y pycor
   let car-last-light last-light
   let car-speed speed
+  let car-color color
   ; Update traffic input
   ; Check if the car is on a light and if it's not the same light as the last one
     ask lights [
@@ -357,10 +404,15 @@ to move ; turtle procedure
           set traffic-input traffic-input + 1
           set car-last-light self
         ]
+        if (car-x >= min (list light-x input-patch-x) and car-x <= max (list light-x input-patch-x)) and
+           (car-y >= min (list light-y input-patch-y) and car-y <= max (list light-y input-patch-y)) and (car-color = red)[
+          set traffic-input-prioritary traffic-input-prioritary + 1
+        ]
       ]
       if (car-last-light = self ) and (car-speed = 0) [
         ; if the car is on the same light as the last one, update the last-light-waiting variable
           set cars-waiting-time cars-waiting-time + 1
+          set waiting-time waiting-time + 1
       ]
     ]
     set last-light car-last-light
@@ -641,7 +693,10 @@ to change-to-red
   ask lights with [ color = yellow ] [
     ; change the light neighbors with red color to green
     ask neighbors [
-      ask lights-here with [ color = red ] [ set color green ]
+      ask lights-here with [ color = red ] [
+        set color green
+        set waiting-time 0
+      ]
     ]
     set color red
     ; ask other lights [ set color green ]
@@ -942,6 +997,113 @@ end
 to-report report-total-accidents
   report total-accidents
 end
+;; VALUES FROM INTERSECTIONS
+
+to-report color-to-name [name_color]
+  if name_color = black [report "black"]
+  if name_color = white [report "white"]
+  if name_color = red [report "red"]
+  if name_color = green [report "green"]
+  if name_color = blue [report "blue"]
+  if name_color = yellow [report "yellow"]
+  if name_color = cyan [report "cyan"]
+  if name_color = magenta [report "magenta"]
+  if name_color = gray [report "gray"]
+  if name_color = orange [report "orange"]
+  if name_color = brown [report "brown"]
+  if name_color = pink [report "pink"]
+  if name_color = violet [report "violet"]
+  if name_color = turquoise [report "turquoise"]
+  report "unknown"
+end
+
+
+to test-left-and-up-streets-at-all-intersections
+  let temp [];
+  ask intersections[
+    set temp report-left-and-up-streets-with-traffic-lights self 
+  ]
+end
+
+
+to-report report-left-and-up-streets-with-traffic-lights [intersection-patch]
+  ; Traffic light to the left and above
+  
+  let left-traffic-light nobody
+  let up-traffic-light nobody
+  ask intersection-patch[
+    let nearby-lights lights in-radius 1 ; select lights within 1 block
+    set left-traffic-light one-of nearby-lights with [who mod 2 = 0] ; find any green light in the radius
+    set up-traffic-light one-of nearby-lights with [who mod 2 = 1] ; find any green light in the radius
+  ]
+
+  if ([breed = lights] of left-traffic-light and [breed = lights] of up-traffic-light)[
+    ; Initialize variables for roads
+    let left-road nobody;
+    let up-road nobody
+
+    ; Traffic Light Color
+    let left-light-color "none";
+    let up-light-color "none";
+
+    let left-light-avg-waiting-time [avg-waiting-time] of left-traffic-light;
+    let up-light-avg-waiting-time [avg-waiting-time] of up-traffic-light;
+
+    let left-light-waiting-time [waiting-time] of left-traffic-light;
+    let up-light-waiting-time [waiting-time] of up-traffic-light;
+    ; Check for traffic light and find road beyond it
+    if left-traffic-light != nobody [
+      set left-road [input-patch] of left-traffic-light
+      set left-light-color [color-to-name color] of left-traffic-light
+
+    ]
+
+    if up-traffic-light != nobody [
+      set up-road [input-patch] of up-traffic-light  
+      set up-light-color [color-to-name color] of up-traffic-light
+
+    ]
+
+    ; To save results
+    let result []
+
+    let cars-left ([traffic-input] of left-traffic-light - [traffic-output] of  left-traffic-light)
+    let cars-up ([traffic-input] of up-traffic-light - [traffic-output] of  up-traffic-light)
+
+    let priority-cars-left ([traffic-input-prioritary] of left-traffic-light - [traffic-output-prioritary] of  left-traffic-light)
+    let priority-cars-up ([traffic-input-prioritary] of up-traffic-light - [traffic-output-prioritary] of  up-traffic-light)
+
+    ; Report roads or absence of roads
+    ifelse left-road != nobody [
+        set result lput left-traffic-light result
+        set result lput cars-left result
+        set result lput priority-cars-left result 
+        set result lput left-light-color result 
+        set result lput left-light-avg-waiting-time result
+        set result lput left-light-waiting-time result
+    ] [
+      show "No street to the left beyond the traffic light."
+    ]
+  
+    ifelse up-road != nobody  [
+        set result lput up-traffic-light result
+        set result lput cars-up result
+        set result lput priority-cars-up result
+        set result lput up-light-color result
+        set result lput up-light-avg-waiting-time result
+        set result lput up-light-waiting-time result
+    ] [
+      show "No street above beyond the traffic light."
+    ]
+
+    show result
+    report result ; (0- left road, 1- total cars on left, 2- priority cars on left, 3- traffic light color left, 4- avg waiting time left, 5 - last waiting time left ,5- up road, 6- total cars on up, 7- priority cars on up, 8- traffic light color up, 9- avg waiting time up, 10 - last waiting time up  )
+  ]
+  report [];
+end
+
+
+
 
 ; Copyright 1998 Uri Wilensky.
 ; See Info tab for full copyright and license.
@@ -1021,9 +1183,9 @@ NIL
 1
 
 BUTTON
-310
+330
 15
-375
+395
 48
 NIL
 go
@@ -1038,10 +1200,10 @@ NIL
 0
 
 BUTTON
-210
-115
-357
-148
+235
+445
+382
+478
 switch all lights
 change-to-yellow
 NIL
@@ -1198,7 +1360,7 @@ MONITOR
 1243
 163
 waiting-northbound
-count cars with [ heading = 0 and speed = 0 ]
+count cars with [ heading = 180 and speed = 0 ]
 0
 1
 11
@@ -1224,9 +1386,9 @@ PENS
 "northbound" 1.0 0 -2674135 true "" "plot count cars with [ heading = 0 and speed = 0 ]"
 
 BUTTON
-310
+330
 55
-375
+395
 88
 go once
 go
@@ -1241,10 +1403,10 @@ NIL
 0
 
 BUTTON
-210
-195
-365
-228
+235
+525
+390
+558
 Select intersection
 choose-current
 T
@@ -1258,10 +1420,10 @@ NIL
 0
 
 BUTTON
-210
-155
-377
-188
+235
+485
+402
+518
 switch current light
 change-current
 NIL
@@ -1383,9 +1545,9 @@ total-priority-vehicles
 11
 
 MONITOR
-1560
+1410
 155
-1732
+1585
 200
 NIL
 total-priority-waiting-time
@@ -1396,10 +1558,21 @@ total-priority-waiting-time
 SWITCH
 15
 125
-132
+187
 158
-adaptive?
-adaptive?
+adaptive-density?
+adaptive-density?
+1
+1
+-1000
+
+SWITCH
+15
+155
+222
+188
+adaptive-waiting-time?
+adaptive-waiting-time?
 0
 1
 -1000
