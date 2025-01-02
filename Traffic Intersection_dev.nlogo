@@ -1092,7 +1092,7 @@ MONITOR
 1243
 163
 waiting-northbound
-count cars with [ heading = 0 and speed = 0 ]
+count cars with [ heading = 180 and speed = 0 ]
 0
 1
 11
