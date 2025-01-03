@@ -62,6 +62,13 @@ to setup
     stop
   ]
 
+  if ((density-weight + waiting-time-weight + priority-vehicle-weight) > 100 or  (density-weight + waiting-time-weight + priority-vehicle-weight) < 100 )[
+    print "Density, waiting-time and priority vehicle agent weights should add to 100% "
+    stop
+  ]
+
+
+
   set-default-shape lights "square"
   set-default-shape accidents "fire"
   set-default-shape cars "car"
@@ -196,8 +203,6 @@ to go
   spawn-car-on-road freq-north 180 "north"
   spawn-car-on-road freq-west 90 "west"
 
-  ;test-left-and-up-streets-at-all-intersections
-
   if allow-priority? [
     check-priority-vehicles
   ]
@@ -208,6 +213,10 @@ to go
 
   if adaptive-waiting-time? [
     adaptive-adjustment-time
+  ]
+
+  if test? [
+    adaptive-priority-score
   ]
 
   ;ask cars[print (word "X: " pxcor " Y: " pycor)]
@@ -289,6 +298,29 @@ to adaptive-adjustment-time
   ]
 end
 
+to adaptive-priority-score
+  ; ask each intersection the to-report priority-score [intersection-patch]
+  ask intersections [
+    ; print the priority score for each intersection
+    print (word "Priority score for intersection at x: " my-col " y: " my-row " is: " priority-score self)
+    let left-score item 0 priority-score self
+    let up-score item 1 priority-score self
+
+    if left-score > up-score [
+      let north-light one-of lights-on patch-at 0 1
+      if north-light != nobody and ([color] of north-light = green) [
+        ask north-light [ set color yellow ]
+      ]
+    ]
+    if left-score < up-score [
+      let east-light one-of lights-on patch-at -1 0
+      if east-light != nobody and ([color] of east-light = green) [
+        ask east-light [ set color yellow ]
+      ]
+    ]
+  ]
+end
+
 to spawn-car-on-road [ freq h direction ]
   ;; Choose a random road patch in the desired direction to spawn cars
   if random-float 100 < freq [
@@ -316,27 +348,6 @@ to spawn-car-on-road [ freq h direction ]
        ]
       ]
     ]
-  ]
-end
-
-to make-new-car [ freq x y h ]
-  if (random-float 100 < freq) and not any? turtles-on patch x y [
-    create-cars 1 [
-      setxy x y
-      set heading h
-      set color one-of non-priority-color
-      adjust-speed
-    ]
-  ;if h = 0 [
-  ;  ask one-of lights with [ who = 0 ] [
-  ;    set traffic-input traffic-input + 1
-  ;  ]
-  ;]
-  ;if h = 90 [
-  ;  ask one-of lights with [ who = 1 ] [
-  ;    set traffic-input traffic-input + 1
-  ;  ]
-  ;]
   ]
 end
 
@@ -547,9 +558,7 @@ if priority-vehicle-detected and color != green [
       ]
     ]
   ]
-
 end
-
 
 to update-lights-for-priority
   let priority-vehicle one-of cars with [priority?] ; assuming red cars are priority vehicles
@@ -591,10 +600,10 @@ to-report get-intersections-info [ intersection-patch ]
   ]
 
   ; print size of left-intersections
-  print(word "X: " x-cord " Y: " y-cord)
-  print (word "Size of left-intersections: "  length left-intersections)
-  print (word "Size of up-intersections: " length up-intersections)
-  print("\n")
+  ;print(word "X: " x-cord " Y: " y-cord)
+  ;print (word "Size of left-intersections: "  length left-intersections)
+  ;print (word "Size of up-intersections: " length up-intersections)
+  ;print("\n")
 
   ;; Get the possible number of neighbors to ask for info
   let possible-left 0
@@ -652,9 +661,6 @@ to-report has-priority-vehicles
 
   report priority-vehicle-detected  ;; return true or false
 end
-
-
-
 
 to check-for-collisions
   ask accidents [
@@ -1019,15 +1025,6 @@ to-report color-to-name [name_color]
   report "unknown"
 end
 
-
-to test-left-and-up-streets-at-all-intersections
-  let temp [];
-  ask intersections[
-    set temp report-left-and-up-streets-with-traffic-lights self
-  ]
-end
-
-
 to-report report-left-and-up-streets-with-traffic-lights [intersection-patch]
   ; Traffic light to the left and above
 
@@ -1099,12 +1096,43 @@ to-report report-left-and-up-streets-with-traffic-lights [intersection-patch]
     ]
 
     show result
-    report result ; (0- left road, 1- total cars on left, 2- priority cars on left, 3- traffic light color left, 4- avg waiting time left, 5 - last waiting time left ,5- up road, 6- total cars on up, 7- priority cars on up, 8- traffic light color up, 9- avg waiting time up, 10 - last waiting time up  )
+    report result ; (0- left road, 1- total cars on left, 2- priority cars on left, 3- traffic light color left, 4- avg waiting time left, 5 - last waiting time left , 5 - up road, 6- total cars on up, 7- priority cars on up, 8- traffic light color up, 9- avg waiting time up, 10 - last waiting time up  )
   ]
   report [];
 end
 
+to-report priority-score [intersection-patch]
+  let info report-left-and-up-streets-with-traffic-lights intersection-patch
 
+  let left-score 0
+  let up-score 0
+
+  let left-cars (item 1 info)
+  let left-priority-cars (item 2 info)
+  let left-light-color (item 3 info)
+  let left-light-avg-waiting-time (item 4 info)
+  let left-light-waiting-time (item 5 info)
+
+  set left-score density-weight * (left-cars) + waiting-time-weight * (left-light-waiting-time) + priority-vehicle-weight * (left-priority-cars)
+  set left-score left-score / 100
+  print (word "Left score: " left-score)
+
+  let up-cars (item 7 info)
+  let up-priority-cars (item 8 info)
+  let up-light-color (item 9 info)
+  let up-light-avg-waiting-time (item 10 info)
+  let up-light-waiting-time (item 11 info)
+
+  set up-score density-weight * (up-cars) + waiting-time-weight * (up-light-waiting-time) + priority-vehicle-weight * (up-priority-cars)
+  set up-score up-score / 100
+  print (word "Up score: " up-score)
+
+  let result []
+  set result lput left-score result
+  set result lput up-score result
+
+  report result
+end
 
 
 ; Copyright 1998 Uri Wilensky.
@@ -1146,7 +1174,7 @@ grid-size-y
 grid-size-y
 1
 9
-1.0
+3.0
 1
 1
 NIL
@@ -1161,7 +1189,7 @@ grid-size-x
 grid-size-x
 1
 9
-1.0
+3.0
 1
 1
 NIL
@@ -1220,9 +1248,9 @@ NIL
 
 SLIDER
 15
-405
+420
 176
-438
+453
 green-length
 green-length
 1
@@ -1235,9 +1263,9 @@ HORIZONTAL
 
 SLIDER
 15
-211
+226
 176
-244
+259
 speed-limit
 speed-limit
 1
@@ -1250,9 +1278,9 @@ HORIZONTAL
 
 SLIDER
 15
-254
+269
 176
-287
+302
 max-accel
 max-accel
 1
@@ -1265,9 +1293,9 @@ HORIZONTAL
 
 SLIDER
 15
-287
+302
 176
-320
+335
 max-brake
 max-brake
 1
@@ -1280,14 +1308,14 @@ HORIZONTAL
 
 SLIDER
 15
-329
+344
 176
-362
+377
 freq-north
 freq-north
 0
 100
-0.0
+50.0
 5
 1
 %
@@ -1295,14 +1323,14 @@ HORIZONTAL
 
 SLIDER
 15
-362
+377
 176
-395
+410
 freq-west
 freq-west
 0
 100
-0.0
+50.0
 5
 1
 %
@@ -1315,15 +1343,15 @@ SWITCH
 98
 auto?
 auto?
-0
+1
 1
 -1000
 
 SLIDER
 15
-438
+453
 176
-471
+486
 yellow-length
 yellow-length
 0
@@ -1385,7 +1413,7 @@ true
 PENS
 "overall" 1.0 0 -16777216 true "" "plot count cars with [ speed = 0 ]"
 "westbound" 1.0 0 -13345367 true "" "plot count cars with [ heading = 90 and speed = 0 ]"
-"northbound" 1.0 0 -2674135 true "" "plot count cars with [ heading = 0 and speed = 0 ]"
+"northbound" 1.0 0 -2674135 true "" "plot count cars with [ heading = 180 and speed = 0 ]"
 
 BUTTON
 330
@@ -1575,7 +1603,7 @@ SWITCH
 188
 adaptive-waiting-time?
 adaptive-waiting-time?
-0
+1
 1
 -1000
 
@@ -1592,9 +1620,9 @@ report-total-accidents
 
 SLIDER
 10
-480
+495
 182
-513
+528
 neighbors-asked
 neighbors-asked
 1
@@ -1637,6 +1665,62 @@ current-intersection-cars-waiting-time-south
 17
 1
 11
+
+SLIDER
+210
+265
+380
+298
+density-weight
+density-weight
+0
+100
+25.0
+1
+1
+NIL
+HORIZONTAL
+
+SLIDER
+210
+295
+380
+328
+waiting-time-weight
+waiting-time-weight
+0
+100
+50.0
+1
+1
+NIL
+HORIZONTAL
+
+SLIDER
+210
+325
+380
+358
+priority-vehicle-weight
+priority-vehicle-weight
+0
+100
+25.0
+1
+1
+NIL
+HORIZONTAL
+
+SWITCH
+15
+185
+118
+218
+test?
+test?
+0
+1
+-1000
 
 @#$#@#$#@
 ## WHAT IS IT?
