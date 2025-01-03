@@ -215,7 +215,7 @@ to go
     adaptive-adjustment-time
   ]
 
-  if test? [
+  if priority-score? [
     adaptive-priority-score
   ]
 
@@ -228,23 +228,9 @@ to go
     ]
   ]
 
-  ask intersections[
-
-    let nearby-lights lights in-radius 1
-
-    let temp-traffic-density 0
-    ask nearby-lights [
-      set temp-traffic-density (temp-traffic-density + [traffic-input] of self - [traffic-output] of self)
-    ]
-    set vehicles-here temp-traffic-density
-
-    let info nobody
-    if multi-agent? [
-      set info get-intersections-info self
-    ]
-    print( word "Intersectio: " self  " Info: " info)
+  if multi-agent? [
+    mult-agent
   ]
-
 
   ; Handle light changes
   if auto? and elapsed? green-length [
@@ -254,6 +240,29 @@ to go
     change-to-red
   ]
   tick
+end
+
+to mult-agent
+  ask intersections[
+    let info nobody
+    set info get-intersections-info self
+
+    let left-score item 0 info
+    let up-score item 1 info
+
+    if left-score > up-score [
+      let north-light one-of lights-on patch-at 0 1
+      if north-light != nobody and ([color] of north-light = green) [
+        ask north-light [ set color yellow ]
+      ]
+    ]
+    if left-score < up-score [
+      let east-light one-of lights-on patch-at -1 0
+      if east-light != nobody and ([color] of east-light = green) [
+        ask east-light [ set color yellow ]
+      ]
+    ]
+  ]
 end
 
 to adaptive-adjustment ; adjust the lights based on the traffic density
@@ -302,7 +311,7 @@ to adaptive-priority-score
   ; ask each intersection the to-report priority-score [intersection-patch]
   ask intersections [
     ; print the priority score for each intersection
-    print (word "Priority score for intersection at x: " my-col " y: " my-row " is: " priority-score self)
+    ; print (word "Priority score for intersection at x: " my-col " y: " my-row " is: " priority-score self)
     let left-score item 0 priority-score self
     let up-score item 1 priority-score self
 
@@ -625,22 +634,47 @@ to-report get-intersections-info [ intersection-patch ]
 
 
   ;; Get the info for the left and up intersections
-  let left-info []
-  let up-info []
+  let left-global-score 0
+  let up-global-score 0
   let i 0
   while [i < possible-left] [
-    let intersection-info report-left-and-up-streets-with-traffic-lights (item i left-intersections)
-    set left-info lput intersection-info left-info
+    let current-neighbor item i left-intersections
+    let x [pxcor] of current-neighbor
+
+    let score priority-score current-neighbor
+    let left-score item 0 score
+    let dist abs (x-cord - x)
+
+    set left-global-score left-global-score + (left-score * (1 / dist)) ;; distance to intersection
+
     set i i + 1
   ]
   let j 0
   while [j < possible-up] [
-    let intersection-info report-left-and-up-streets-with-traffic-lights (item j up-intersections)
-    set up-info lput intersection-info up-info
+    let current-neighbor item j up-intersections
+    let y [pycor] of current-neighbor
+
+    let score priority-score current-neighbor
+    let up-score item 1 score
+    let dist abs (y - y-cord)
+
+    set up-global-score up-global-score + (up-score * (1 / dist))       ;; distance to intersection
+
     set j j + 1
   ]
 
-  set info (list left-info up-info)
+  let score priority-score intersection-patch
+  let left-score item 0 score
+  let up-score item 1 score
+
+  ; add the global scores to the list
+  set left-global-score left-global-score + left-score
+  set up-global-score up-global-score + up-score
+
+  print (word "Patch x: " x-cord " y: " y-cord)
+  print (word "Left global score: " left-global-score)
+  print (word "Up global score: " up-global-score)
+  set info (list left-global-score up-global-score)
 
   report info
 end
@@ -735,7 +769,7 @@ end
 
 to make-current [ new-intersection ]
   set current-intersection new-intersection
-  print (word "New current intersection at x: " [my-col] of new-intersection " y: " [my-row] of new-intersection)
+  ;print (word "New current intersection at x: " [my-col] of new-intersection " y: " [my-row] of new-intersection)
 end
 
 ;; label the current light
@@ -967,12 +1001,6 @@ to-report get-lights
   report (list who-list patch-xcord-list patch-ycord-list traffic-input-list traffic-output-list cars-waiting-time-list avg-waiting-time-list)
 end
 
-; tá mal mudar
-to-report get-cars
-  report cars
-end
-
-; Tá mal mudar
 to-report get-intersections-density
 
   let vehicles-here-list []
@@ -1095,7 +1123,7 @@ to-report report-left-and-up-streets-with-traffic-lights [intersection-patch]
       show "No street above beyond the traffic light."
     ]
 
-    show result
+    ; show result
     report result ; (0- left road, 1- total cars on left, 2- priority cars on left, 3- traffic light color left, 4- avg waiting time left, 5 - last waiting time left , 5 - up road, 6- total cars on up, 7- priority cars on up, 8- traffic light color up, 9- avg waiting time up, 10 - last waiting time up  )
   ]
   report [];
@@ -1115,7 +1143,7 @@ to-report priority-score [intersection-patch]
 
   set left-score density-weight * (left-cars) + waiting-time-weight * (left-light-waiting-time) + priority-vehicle-weight * (left-priority-cars)
   set left-score left-score / 100
-  print (word "Left score: " left-score)
+  ;print (word "Left score: " left-score)
 
   let up-cars (item 7 info)
   let up-priority-cars (item 8 info)
@@ -1125,7 +1153,7 @@ to-report priority-score [intersection-patch]
 
   set up-score density-weight * (up-cars) + waiting-time-weight * (up-light-waiting-time) + priority-vehicle-weight * (up-priority-cars)
   set up-score up-score / 100
-  print (word "Up score: " up-score)
+  ;print (word "Up score: " up-score)
 
   let result []
   set result lput left-score result
@@ -1627,7 +1655,7 @@ neighbors-asked
 neighbors-asked
 1
 8
-1.0
+2.0
 1
 1
 NIL
@@ -1675,7 +1703,7 @@ density-weight
 density-weight
 0
 100
-25.0
+15.0
 1
 1
 NIL
@@ -1690,7 +1718,7 @@ waiting-time-weight
 waiting-time-weight
 0
 100
-50.0
+15.0
 1
 1
 NIL
@@ -1705,7 +1733,7 @@ priority-vehicle-weight
 priority-vehicle-weight
 0
 100
-25.0
+70.0
 1
 1
 NIL
@@ -1714,11 +1742,11 @@ HORIZONTAL
 SWITCH
 15
 185
-118
+177
 218
-test?
-test?
-0
+priority-score?
+priority-score?
+1
 1
 -1000
 
