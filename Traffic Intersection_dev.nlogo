@@ -25,6 +25,10 @@ lights-own [
   cars-waiting-time      ; how many ticks the cars have been waiting total
   avg-waiting-time       ; average waiting time of cars
   waiting-time           ; how many ticks the cars have been waiting since the last light change
+
+  cars-waiting-time-reset ; average waiting time of cars that resets after lights-time-ticks ticks
+  traffic-input-reset     ; traffic input that resets after lights-time-ticks ticks
+  avg-wait-time-list     ; list of avg-waiting-time-reset values
 ]
 
 breed [ accidents accident ]
@@ -137,6 +141,10 @@ to set-signal-colors
         set cars-waiting-time 0
         set avg-waiting-time 0
         set waiting-time 0
+
+        set cars-waiting-time-reset 0
+        set avg-wait-time-list []
+        set traffic-input-reset 0
       ]
     ]
     ask patch-at 0 1 [
@@ -151,6 +159,9 @@ to set-signal-colors
         set cars-waiting-time 0
         set avg-waiting-time 0
         set waiting-time 0
+        set cars-waiting-time-reset 0
+        set avg-wait-time-list []
+        set traffic-input-reset 0
       ]
     ]
   ] [
@@ -166,6 +177,9 @@ to set-signal-colors
         set cars-waiting-time 0
         set avg-waiting-time 0
         set waiting-time 0
+        set cars-waiting-time-reset 0
+        set avg-wait-time-list []
+        set traffic-input-reset 0
       ]
     ]
     ask patch-at 0 1 [
@@ -180,6 +194,10 @@ to set-signal-colors
         set cars-waiting-time 0
         set avg-waiting-time 0
         set waiting-time 0
+
+        set cars-waiting-time-reset 0
+        set avg-wait-time-list []
+        set traffic-input-reset 0
       ]
     ]
   ]
@@ -216,6 +234,13 @@ to go
     set label (word "In: " traffic-input " Out: " traffic-output)
     if (traffic-input > 0) [
       set avg-waiting-time cars-waiting-time / traffic-input
+      ; If enough ticks have passed, store the average waiting time and reset the counters
+      if( ticks mod lights-time-ticks = 0) [
+        let temp-avg cars-waiting-time-reset / traffic-input-reset
+        set avg-wait-time-list lput temp-avg avg-wait-time-list
+        set cars-waiting-time-reset 0
+        set traffic-input-reset traffic-input - traffic-output   
+      ]
     ]
   ]
 
@@ -232,8 +257,9 @@ to go
     let info nobody
     if multi-agent? [
       set info get-intersections-info self
+      print( word "Intersectio: " self  " Info: " info)
     ]
-    print( word "Intersectio: " self  " Info: " info)
+
   ]
 
 
@@ -343,7 +369,6 @@ end
 to move ; turtle procedure
   adjust-speed
   repeat speed [ ; move ahead the correct amount
-
     let car-pos patch-here
     let car-color color
     ; Update traffic and output count
@@ -366,13 +391,7 @@ to move ; turtle procedure
       ask accidents-here [ set clear-in 5 ]
       die
     ]
-
-
-
-
   ]
-
-
 
   if speed = 0 [
       set waiting-time waiting-time + 1
@@ -381,10 +400,7 @@ to move ; turtle procedure
     if priority?[
       set total-priority-waiting-time total-priority-waiting-time + 1
     ]
-
-
   ]
-
 
   let car-x pxcor
   let car-y pycor
@@ -403,6 +419,7 @@ to move ; turtle procedure
         if (car-x >= min (list light-x input-patch-x) and car-x <= max (list light-x input-patch-x)) and
            (car-y >= min (list light-y input-patch-y) and car-y <= max (list light-y input-patch-y)) [
           set traffic-input traffic-input + 1
+          set traffic-input-reset traffic-input-reset + 1
           set car-last-light self
         ]
         if (car-x >= min (list light-x input-patch-x) and car-x <= max (list light-x input-patch-x)) and
@@ -414,6 +431,7 @@ to move ; turtle procedure
         ; if the car is on the same light as the last one, update the last-light-waiting variable
           set cars-waiting-time cars-waiting-time + 1
           set waiting-time waiting-time + 1
+          set cars-waiting-time-reset cars-waiting-time-reset + 1
       ]
     ]
     set last-light car-last-light
@@ -955,10 +973,50 @@ to-report get-lights
     set patch-xcord-list lput ([xcor] of self) patch-xcord-list
     set patch-ycord-list lput ([ycor] of self) patch-ycord-list
   ]
-
-
-
   report (list who-list patch-xcord-list patch-ycord-list traffic-input-list traffic-output-list cars-waiting-time-list avg-waiting-time-list)
+end
+
+to-report lights-avg-wait-time-list 
+  let temp []  ;; Initialize an empty list to store combined results
+  ask lights [
+    let who-light [who] of self
+    let tem-avg [avg-wait-time-list] of self
+    ;; Combine `who-light` and `tem-avg` into a sublist and append to `temp`
+    set temp lput (list who-light tem-avg) temp
+  ]
+  
+  let a (word temp)
+  report temp  ;; Report the combined list
+end
+
+to write-lights-avg-list-to-csv
+  
+  let data-list lights-avg-wait-time-list  ;; Get the data list
+  let file-name "output.csv"
+  
+  ; Open the file for writing
+  file-open file-name
+  
+  ; Write the header if necessary
+  file-type "who,avg-wait-list"
+  file-print "" ; New line after the header
+  
+  ; Loop through the data and write it into the file
+  let i 0
+  while [i < length data-list] [
+    let item-list item i data-list  ;; Get the sublist at index `i`
+    print (word "Item list: " item-list)
+    let index item 0 item-list  ;; Get the index from the sublist
+    let value item 1 item-list  ;; Get the value from the sublist
+    file-type (word index "," value) ; Write the index and value
+    file-print "" ; New line after each entry
+    set i i + 1
+  ]
+  
+  ; Close the file
+  file-close
+
+
 end
 
 ; tá mal mudar
@@ -1287,7 +1345,7 @@ freq-north
 freq-north
 0
 100
-0.0
+100.0
 5
 1
 %
@@ -1302,7 +1360,7 @@ freq-west
 freq-west
 0
 100
-0.0
+100.0
 5
 1
 %
@@ -1637,6 +1695,21 @@ current-intersection-cars-waiting-time-south
 17
 1
 11
+
+SLIDER
+205
+310
+377
+343
+lights-time-ticks
+lights-time-ticks
+50
+500
+50.0
+10
+1
+NIL
+HORIZONTAL
 
 @#$#@#$#@
 ## WHAT IS IT?
