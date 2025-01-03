@@ -671,9 +671,9 @@ to-report get-intersections-info [ intersection-patch ]
   set left-global-score left-global-score + left-score
   set up-global-score up-global-score + up-score
 
-  print (word "Patch x: " x-cord " y: " y-cord)
-  print (word "Left global score: " left-global-score)
-  print (word "Up global score: " up-global-score)
+  ;print (word "Patch x: " x-cord " y: " y-cord)
+  ;print (word "Left global score: " left-global-score)
+  ;print (word "Up global score: " up-global-score)
   set info (list left-global-score up-global-score)
 
   report info
