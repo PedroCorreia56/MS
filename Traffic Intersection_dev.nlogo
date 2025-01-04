@@ -60,6 +60,8 @@ patches-own [
 to setup
   clear-all
 
+  random-seed 42
+
   ; Check if the number of neighbors asked is allowed by the grid size
   if ( multi-agent? and neighbors-asked > (grid-size-x - 1) and neighbors-asked > (grid-size-y - 1)) [
     print "The number of neighbors asked must be less than the grid_size-1 "
