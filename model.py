@@ -113,8 +113,8 @@ strategies = {
     #"allow-priority?",
     #"adaptive-density?",
     #"adaptive-waiting-time?",
-    #"priority-score?",
-    "multi-agent?"
+    "priority-score?",
+    #"multi-agent?"
 }
 
 # Iterate through epochs
