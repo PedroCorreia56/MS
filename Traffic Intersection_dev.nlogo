@@ -249,7 +249,7 @@ to go
       set avg-waiting-time cars-waiting-time / traffic-input
       ; If enough ticks have passed, store the average waiting time and reset the counters
       if( ticks mod lights-time-ticks = 0) [
-        let temp-time 0 
+        let temp-time 0
         ifelse (traffic-input-reset = 0) [ set temp-time 1 ] [ set temp-time traffic-input-reset ]
         let temp-avg cars-waiting-time-reset / temp-time
         set avg-wait-time-list lput temp-avg avg-wait-time-list
@@ -1346,7 +1346,7 @@ green-length
 green-length
 1
 50
-36.0
+10.0
 1
 1
 NIL
@@ -1454,10 +1454,10 @@ NIL
 HORIZONTAL
 
 MONITOR
-1110
-20
-1243
-65
+980
+220
+1085
+265
 waiting overall
 count cars with [ speed = 0 ]
 0
@@ -1465,10 +1465,10 @@ count cars with [ speed = 0 ]
 11
 
 MONITOR
-1110
-69
-1243
-114
+1090
+220
+1195
+265
 waiting-westbound
 count cars with [ heading = 90 and speed = 0 ]
 0
@@ -1476,10 +1476,10 @@ count cars with [ heading = 90 and speed = 0 ]
 11
 
 MONITOR
-1110
-118
-1243
-163
+1200
+220
+1305
+265
 waiting-northbound
 count cars with [ heading = 180 and speed = 0 ]
 0
@@ -1487,10 +1487,10 @@ count cars with [ heading = 180 and speed = 0 ]
 11
 
 PLOT
-1135
-165
-1373
-342
+980
+10
+1305
+215
 Waiting
 time
 waiting cars
@@ -1558,10 +1558,10 @@ NIL
 1
 
 PLOT
-995
-395
-1315
-545
+980
+275
+1645
+480
 Current Intersection Traffic Density
 Time
 Density
@@ -1578,10 +1578,10 @@ PENS
 "Eastbound" 1.0 0 -2674135 true "" "plot current-intersection-traffic-density-east"
 
 MONITOR
-980
-115
-1092
-160
+405
+580
+565
+625
 Total Traffic Input
 total-traffic-input
 17
@@ -1589,10 +1589,10 @@ total-traffic-input
 11
 
 MONITOR
-975
-65
-1097
-110
+405
+635
+565
+680
 Total Traffic Output
 total-traffic-output
 17
@@ -1600,10 +1600,10 @@ total-traffic-output
 11
 
 MONITOR
-965
-180
-1107
-225
+590
+635
+750
+680
 Cars Total Waiting Time
 car-total-waiting-time
 17
@@ -1611,10 +1611,10 @@ car-total-waiting-time
 11
 
 MONITOR
-965
-225
-1082
-270
+590
+580
+750
+625
 Total Waiting Time
 report-total-waiting-time
 17
@@ -1622,11 +1622,11 @@ report-total-waiting-time
 11
 
 MONITOR
-965
-270
-1132
-315
-Average Total Waiting Time
+1320
+220
+1645
+265
+Current Average Total Waiting Time
 average-total-waiting-time
 4
 1
@@ -1644,10 +1644,10 @@ allow-priority?
 -1000
 
 MONITOR
-1260
-85
-1477
-130
+780
+695
+995
+740
 Avg Waiting Time Priority Vehicles
 report-average-priority-vehicles
 17
@@ -1655,10 +1655,10 @@ report-average-priority-vehicles
 11
 
 MONITOR
-1260
-30
-1452
-75
+590
+695
+750
+740
 Total Priority Vehicles
 total-priority-vehicles
 17
@@ -1666,10 +1666,10 @@ total-priority-vehicles
 11
 
 MONITOR
-1410
-155
-1585
-200
+405
+695
+565
+740
 NIL
 total-priority-waiting-time
 17
@@ -1699,10 +1699,10 @@ adaptive-waiting-time?
 -1000
 
 MONITOR
-980
-340
-1107
-385
+780
+580
+940
+625
 Number of accidents
 report-total-accidents
 17
@@ -1731,31 +1731,9 @@ SWITCH
 93
 multi-agent?
 multi-agent?
-1
+0
 1
 -1000
-
-MONITOR
-1325
-495
-1572
-540
-current-intersection-cars-waiting-time-east
-current-intersection-cars-waiting-time-east
-17
-1
-11
-
-MONITOR
-1325
-440
-1582
-485
-current-intersection-cars-waiting-time-south
-current-intersection-cars-waiting-time-south
-17
-1
-11
 
 SLIDER
 210
@@ -1827,6 +1805,43 @@ lights-time-ticks
 1
 NIL
 HORIZONTAL
+
+PLOT
+980
+490
+1645
+695
+Current Intersection's Priority Score Variation
+NIL
+NIL
+0.0
+10.0
+0.0
+1.0
+true
+true
+"" ""
+PENS
+"West priority score" 1.0 0 -13345367 true "" "plot item 0 priority-score current-intersection"
+"North priority score" 1.0 0 -2674135 true "" "plot item 1 priority-score current-intersection"
+
+PLOT
+1320
+10
+1645
+215
+Average Waiting Time Variation
+NIL
+NIL
+0.0
+10.0
+0.0
+10.0
+true
+false
+"" ""
+PENS
+"default" 1.0 0 -2674135 true "" "plot average-total-waiting-time"
 
 @#$#@#$#@
 ## WHAT IS IT?
