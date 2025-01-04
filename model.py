@@ -36,10 +36,12 @@ yellow_lengths = range(1, 6)
 neighbors_asked = range(1, max(grid_size_x, grid_size_y))
 
 # Priority Score Weights
-density_weights = range(0, 101)
-waiting_time_weights = range(0, 101)
-priority_vehicle_weights = range(0, 101)
-
+#density_weights = range(0, 101)
+density_weights =  [0, 10, 20,25, 30,33, 34, 40 ,50, 60, 80, 100]
+#waiting_time_weights = range(0, 101)
+waiting_time_weights = [0, 10, 20,25, 30,33, 34, 40 ,50, 60, 80, 100]
+#priority_vehicle_weights = range(0, 101)
+priority_vehicle_weights =  [0, 10, 20,25, 30,33, 34, 40 ,50, 60, 80, 100]
 # Constraint: Sum of weights <= 100
 valid_weight_combinations = [
     (d, w, p)
@@ -107,11 +109,11 @@ def run_model(strategy, yellow_length ,green_length=None, neighbors=None, weight
     return results
 
 strategies = {
-    "auto?",
-    "allow-priority?",
-    "adaptive-density?",
-    "adaptive-waiting-time?",
-    "priority-score?",
+    #"auto?",
+    #"allow-priority?",
+    #"adaptive-density?",
+    #"adaptive-waiting-time?",
+    #"priority-score?",
     "multi-agent?"
 }
 
@@ -128,12 +130,19 @@ for strat in strategies:
                 print("Green Length: ", green_length, " Yellow Length: ", yellow_length)
                 temp_results=run_model(strat, yellow_length, green_length)
                 results.extend(temp_results)    
-        elif strat == "priority-score?" or strat == "multi-agent?":
+        elif strat == "priority-score?":
+            for weights in valid_weight_combinations:
+                print("Yellow lenght:",yellow_length,"Neighbors: ", " Weights: ", weights)
+                temp_results=run_model(strat, yellow_length, None,None, weights)
+                results.extend(temp_results)
+        elif strat == "multi-agent?":
             for neighbors in neighbors_asked:
                 for weights in valid_weight_combinations:
+                    print("Yellow lenght:",yellow_length,"Neighbors: ", neighbors, " Weights: ", weights)
                     temp_results=run_model(strat, yellow_length, None,neighbors, weights)
                     results.extend(temp_results)
         else:
+            print("Yellow lenght:",yellow_length)
             temp_results=run_model(strat, yellow_length, None)
             results.extend(temp_results)
             
