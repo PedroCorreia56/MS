@@ -3,10 +3,10 @@ import pandas as pd
 import pynetlogo
 
 # Path to your NetLogo model
-netlogo_model_path = 'path/to/your/model.nlogo'
+netlogo_model_path = 'Traffic Intersection_dev.nlogo'
 
 # Initialize NetLogo link
-netlogo = pynetlogo.NetLogoLink(gui=False)
+netlogo = pynetlogo.NetLogoLink(gui=False, netlogo_home='C:/Program Files/NetLogo 6.4.0')
 netlogo.load_model(netlogo_model_path)
 
 # ask for grid size
@@ -31,8 +31,8 @@ default_states = [
 ]
 
 # Additional Parameters
-green_lengths = range(1, 51) 
-yellow_lengths = range(1, 11)
+green_lengths = range(1, 21) 
+yellow_lengths = range(1, 6)
 neighbors_asked = range(1, max(grid_size_x, grid_size_y))
 
 # Priority Score Weights
@@ -58,12 +58,13 @@ def set_strategy(strategy):
                 netlogo.command("set auto? True")
             netlogo.command(f"set {strategy} True")
 
-def run_model(strategy, green_length, yellow_length, neighbors=None, weights=None):
+def run_model(strategy, yellow_length ,green_length=None, neighbors=None, weights=None):
     # Set parameters in NetLogo
     default_state()
     set_strategy(strategy)
-    
-    netlogo.command(f"set green-length {green_length}")
+    if(green_length != None):
+        netlogo.command(f"set green-length {green_length}")
+        
     netlogo.command(f"set yellow-length {yellow_length}")
     if neighbors:
         netlogo.command(f"set neighbors-asked {neighbors}")
@@ -76,7 +77,7 @@ def run_model(strategy, green_length, yellow_length, neighbors=None, weights=Non
 
     # Run the model
     netlogo.command("setup")
-    netlogo.repeat_command("go", 15000)  # Simulate 100 ticks
+    netlogo.repeat_command("go", 10000)  # Simulate 100 ticks
 
     # Collect performance metrics
     total_traffic_input = netlogo.report("total-traffic-input")
@@ -85,7 +86,7 @@ def run_model(strategy, green_length, yellow_length, neighbors=None, weights=Non
     avg_total_waiting_time = netlogo.report(" average-total-waiting-time")
     total_accidents = netlogo.report("report-total-accidents")
     priority_avg_waiting_time = netlogo.report("report-average-priority-vehicles")
-    
+    priority_vehicles_count=netlogo.report("total-priority-vehicles")
     results = []
     # Store results
     results.append({
@@ -99,18 +100,19 @@ def run_model(strategy, green_length, yellow_length, neighbors=None, weights=Non
         "Total Waiting Time": total_waiting_time,
         "Average Total Waiting Time": avg_total_waiting_time,
         "Total Accidents": total_accidents,
-        "Priority Average Waiting Time": priority_avg_waiting_time,
+        "Priority Vehicles Count": priority_vehicles_count,
+        "Priority Average Waiting Time": priority_avg_waiting_time
     })
     
     return results
 
 strategies = {
     "auto?",
-    #"allow-priority?",
-    #"adaptive-density?",
-    #"adaptive-waiting-time?",
-    #"priority-score?",
-    #"multi-agent?"
+    "allow-priority?",
+    "adaptive-density?",
+    "adaptive-waiting-time?",
+    "priority-score?",
+    "multi-agent?"
 }
 
 # Iterate through epochs
@@ -119,16 +121,21 @@ results=[]
 for strat in strategies:
     temp_results=None
     print(f"Running model for strategy: {strat}")
-    for green_length in green_lengths:
-        for yellow_length in yellow_lengths:
-            if strat == "priority-score?" or strat == "multi-agent?":
-                for neighbors in neighbors_asked:
-                    for weights in valid_weight_combinations:
-                        temp_results=run_model(strat, green_length, yellow_length, neighbors, weights)
-                        results.extend(temp_results)
-            else:
-                temp_results=run_model(strat, green_length, yellow_length)
-                results.extend(temp_results)
+    for yellow_length in yellow_lengths:
+        
+        if strat == "auto?":
+            for green_length in green_lengths:
+                print("Green Length: ", green_length, " Yellow Length: ", yellow_length)
+                temp_results=run_model(strat, yellow_length, green_length)
+                results.extend(temp_results)    
+        elif strat == "priority-score?" or strat == "multi-agent?":
+            for neighbors in neighbors_asked:
+                for weights in valid_weight_combinations:
+                    temp_results=run_model(strat, yellow_length, None,neighbors, weights)
+                    results.extend(temp_results)
+        else:
+            temp_results=run_model(strat, yellow_length, None)
+            results.extend(temp_results)
             
 # Convert results to DataFrame and save
 results_df = pd.DataFrame(results)
