@@ -555,7 +555,7 @@ to-report priority-vehicle-waiting?
   ]
 
   if is-priority-waiting [
-    print "Priority vehicle waiting!"
+    ;print "Priority vehicle waiting!"
   ]
 
   report is-priority-waiting
@@ -578,13 +578,13 @@ to check-priority-vehicles
     ]
 
 if priority-vehicle-detected and color != green [
-      print (word "Priority vehicle detected at light " who ". Changing to green.")
+      ;print (word "Priority vehicle detected at light " who ". Changing to green.")
       set color green
 
        ;; Turn intersecting lights red
       ask lights-on neighbors [
         if color != red [
-          print (word "Setting neighboring light " who " to red.")
+          ;print (word "Setting neighboring light " who " to red.")
           set color red
         ]
       ]
@@ -600,7 +600,7 @@ to update-lights-for-priority
     let vehicle-pxcor [pxcor] of priority-vehicle     ;; Get the pxcor of the priority vehicle
     let vehicle-pycor [pycor] of priority-vehicle     ;; Get the pycor of the priority vehicle
 
-    print (word "Priority vehicle detected with heading: " vehicle-heading)
+    ;print (word "Priority vehicle detected with heading: " vehicle-heading)
 
     ; Update lights based on the heading
     if vehicle-heading = 180 [  ;; Vehicle is heading north
@@ -1172,7 +1172,7 @@ to-report report-left-and-up-streets-with-traffic-lights [intersection-patch]
         set result lput left-light-avg-waiting-time result
         set result lput left-light-waiting-time result
     ] [
-      show "No street to the left beyond the traffic light."
+      ;show "No street to the left beyond the traffic light."
     ]
 
     ifelse up-road != nobody  [
@@ -1183,7 +1183,7 @@ to-report report-left-and-up-streets-with-traffic-lights [intersection-patch]
         set result lput up-light-avg-waiting-time result
         set result lput up-light-waiting-time result
     ] [
-      show "No street above beyond the traffic light."
+      ;show "No street above beyond the traffic light."
     ]
 
     ; show result

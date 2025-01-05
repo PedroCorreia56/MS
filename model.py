@@ -110,10 +110,10 @@ def run_model(strategy, yellow_length ,green_length=None, neighbors=None, weight
 
 strategies = {
     #"auto?",
-    #"allow-priority?",
+    "allow-priority?",
     #"adaptive-density?",
     #"adaptive-waiting-time?",
-    "priority-score?",
+    #"priority-score?",
     #"multi-agent?"
 }
 
@@ -125,7 +125,7 @@ for strat in strategies:
     print(f"Running model for strategy: {strat}")
     for yellow_length in yellow_lengths:
         
-        if strat == "auto?":
+        if strat == "auto?" or strat == "allow-priority?":
             for green_length in green_lengths:
                 print("Green Length: ", green_length, " Yellow Length: ", yellow_length)
                 temp_results=run_model(strat, yellow_length, green_length)
